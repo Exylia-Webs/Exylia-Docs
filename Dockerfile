@@ -9,7 +9,7 @@
 # CLI the migration step needs.
 
 # ---------------------------------------------------------------- deps ------
-FROM node:22-slim AS deps
+FROM node:24-slim AS deps
 WORKDIR /app
 # No TTY in a build: the install must never stop to ask.
 ENV CI=true
@@ -38,7 +38,7 @@ RUN --mount=type=secret,id=NEXT_PUBLIC_GA_ID,env=NEXT_PUBLIC_GA_ID \
     --mount=type=cache,id=docs-next,target=/app/.next/cache,sharing=locked bun run build
 
 # ------------------------------------------------------------- runtime ------
-FROM node:22-slim AS runtime
+FROM node:24-slim AS runtime
 WORKDIR /app
 
 RUN apt-get update \
