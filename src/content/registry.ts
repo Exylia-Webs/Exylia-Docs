@@ -2163,6 +2163,50 @@ const CLICKER_NAV: NavGroup[] = [
   },
 ];
 
+const TYCOON_NAV: NavGroup[] = [
+  {
+    label: { en: "Getting started", es: "Empezar" },
+    pages: [
+      page("introduction", "introduction", "introduccion"),
+      page("installation", "installation", "instalacion"),
+      page("first-steps", "first-steps", "primeros-pasos"),
+    ],
+  },
+  {
+    label: { en: "Gameplay", es: "Jugabilidad" },
+    pages: [
+      page("the-loop", "the-loop", "la-fabrica"),
+      page("build-modes", "build-modes", "modos-de-construccion"),
+      page("rebirth-and-eras", "rebirth-and-eras", "renacimiento-y-eras"),
+      page("retention", "retention", "racha-misiones-y-eventos"),
+      page("social", "social", "visitas-y-coop"),
+    ],
+  },
+  {
+    label: { en: "Admin", es: "Administración" },
+    pages: [
+      page("admin-panel", "admin-panel", "panel-admin"),
+      page("theme-files", "theme-files", "archivos-de-tema"),
+    ],
+  },
+  {
+    label: { en: "Reference", es: "Referencia" },
+    pages: [
+      page("commands", "commands", "comandos"),
+      page("permissions", "permissions", "permisos"),
+      page("placeholders", "placeholders", "placeholders"),
+      page("configuration", "configuration", "configuracion"),
+    ],
+  },
+  {
+    label: { en: "Help", es: "Ayuda" },
+    pages: [
+      page("troubleshooting", "troubleshooting", "problemas-comunes"),
+      page("faq", "faq", "faq"),
+    ],
+  },
+];
+
 const JOBS_NAV: NavGroup[] = [
   {
     label: { en: "Getting started", es: "Empezar" },
@@ -3000,6 +3044,27 @@ export const plugins: Plugin[] = [
       { en: "Folia", es: "Folia" },
     ],
     nav: CLICKER_NAV,
+  },
+  {
+    id: "exyliatycoon",
+    name: "ExyliaTycoon",
+    tagline: { en: "A factory tycoon where the item changes as it travels", es: "Un tycoon de fábrica donde el objeto cambia mientras viaja" },
+    summary: {
+      en: "Every player gets a base drawn over one shared shell: droppers feed a conveyor, arches turn ore into ingots, tools and enchanted tools, and a collector pays cash. Buy on pads or place pieces yourself, rebirth through layers and eras, collect offline earnings, keep a daily streak and visit, like or co-op with friends. Content ships as customisable themes, with Forge included, edited in game and on the web with a pace check. Built on ExyliaLib.",
+      es: "Cada jugador tiene una base dibujada sobre un shell compartido: los droppers alimentan una cinta, los arcos convierten el mineral en lingotes, herramientas y herramientas encantadas, y un recolector paga dinero. Compra en pads o coloca las piezas tú mismo, renace a través de capas y eras, cobra ganancias sin conexión, mantén una racha diaria y visita, da me gusta o juega en cooperativo con amigos. El contenido son temas personalizables, con Forge incluido, que se editan en el juego y en la web con una comprobación de ritmo. Construido sobre ExyliaLib.",
+    },
+    version: "1.0.0",
+    status: "soon",
+    category: { en: "Gamemode", es: "Modo de juego" },
+    minecraft: "1.21.1+ · Folia 1.21.4+",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/tycoon/ExyliaTycoonBanner.webp",
+    tags: [
+      { en: "Tycoon", es: "Tycoon" },
+      { en: "Factory", es: "Fábrica" },
+      { en: "Rebirth", es: "Renacimiento" },
+      { en: "Folia", es: "Folia" },
+    ],
+    nav: TYCOON_NAV,
   },
   {
     id: "exyliaenchants",
