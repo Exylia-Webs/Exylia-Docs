@@ -8,7 +8,7 @@ import { readPluginData, type DataKind } from "./plugin-data";
 /**
  * Every page in the registry exists, compiles as MDX, links only to pages that exist, and every
  * `<Commands />`/`<Permissions />`/`<Placeholders />` has rows in `data.json`.
- * `DOCS_PLUGIN=exyliaffa pnpm test` checks one plugin (the whole site takes a while).
+ * `DOCS_PLUGIN=exyliaffa bun run test` checks one plugin (the whole site takes a while).
  */
 const only = process.env.DOCS_PLUGIN?.split(",");
 const params = getAllDocParams().filter((p) => !only || only.includes(p.plugin));
@@ -48,7 +48,7 @@ test("docs pages compile, link to real pages and find their data", async () => {
  * WRITING.md rules a page must meet: 3–6 `questions` and an `updated` version in the frontmatter, and the
  * commands/permissions/placeholders pages drawn from data.json. `content/.writing-baseline.txt` lists the
  * older pages that predate the rules; a new page (or a new plugin) is never added there.
- * `WRITING_BASELINE=write pnpm test` rewrites the list after old pages are fixed.
+ * `WRITING_BASELINE=write bun run test` rewrites the list after old pages are fixed.
  */
 const REFERENCE: Record<string, string> = {
   commands: "Commands", comandos: "Commands", permissions: "Permissions", permisos: "Permissions", placeholders: "Placeholders",

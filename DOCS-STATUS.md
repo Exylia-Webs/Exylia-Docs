@@ -394,7 +394,7 @@ Found while writing the docs against `86b6197`; the pages describe the plugin as
 2. Read the source for what it names, never the commit message alone.
 3. Update both languages of the affected pages, and `src/content/registry.ts` when the version,
    tagline, summary or navigation changes.
-4. `pnpm build`, then check the generated `out/` for broken links and anchors.
+4. `bun run build`, then check the generated `out/` for broken links and anchors.
 5. Move the row's **reviewed through** to the repository's `HEAD` and note what is left.
 
 ## What is deliberately left out

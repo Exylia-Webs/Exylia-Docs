@@ -5,25 +5,26 @@
 #   docker build -t exylia-docs --secret id=NPMRC,env=NPMRC .
 #
 # Same shape as Exylia-Utils: the runtime keeps the whole built project rather than Next's traced
-# file list. pnpm's node_modules is a tree of symlinks, and a pruned copy is what breaks the Prisma
+# file list. The isolated linker's node_modules is a tree of symlinks, and a pruned copy is what breaks the Prisma
 # CLI the migration step needs.
 
 # ---------------------------------------------------------------- deps ------
 FROM node:22-slim AS deps
 WORKDIR /app
-# No TTY in a build: pnpm must never stop to ask.
+# No TTY in a build: the install must never stop to ask.
 ENV CI=true
 
-RUN corepack enable && apt-get update \
+COPY --from=oven/bun:1.3.14 /usr/local/bin/bun /usr/local/bin/bun
+RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
 # Only the manifests, so a content-only change reuses the install layer.
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json bun.lock bunfig.toml .npmrc ./
 # The registry token for @exylia-webs/ui is a build secret (an .npmrc line), mounted only for this
 # step so it never lands in a layer. Its id is NPMRC because Coolify passes each build-time
 # variable as a secret under its own name ("Use Docker Build Secrets").
-RUN --mount=type=secret,id=NPMRC,target=/root/.npmrc --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --prod=false --store-dir /pnpm/store
+RUN --mount=type=secret,id=NPMRC,target=/root/.npmrc --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache NODE_ENV=development bun install --frozen-lockfile
 
 # --------------------------------------------------------------- build ------
 FROM deps AS build
@@ -31,10 +32,10 @@ WORKDIR /app
 COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 # Next inlines NEXT_PUBLIC_* into the client bundle; Coolify passes them as build secrets, mounted as
-# env here. The Prisma client is generated code: `pnpm run build` generates it before Next compiles.
+# env here. The Prisma client is generated code: `bun run build` generates it before Next compiles.
 RUN --mount=type=secret,id=NEXT_PUBLIC_GA_ID,env=NEXT_PUBLIC_GA_ID \
     --mount=type=secret,id=NEXT_PUBLIC_CLARITY_ID,env=NEXT_PUBLIC_CLARITY_ID \
-    --mount=type=cache,id=docs-next,target=/app/.next/cache,sharing=locked pnpm run build
+    --mount=type=cache,id=docs-next,target=/app/.next/cache,sharing=locked bun run build
 
 # ------------------------------------------------------------- runtime ------
 FROM node:22-slim AS runtime

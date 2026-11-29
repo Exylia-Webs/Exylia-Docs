@@ -9,10 +9,10 @@ Contenido en `content/<plugin>/<idioma>/*.mdx`, disponible en inglés y español
 ## Desarrollo
 
 ```bash
-pnpm install
-pnpm db:migrate   # con DATABASE_URL en .env
-pnpm dev
-pnpm test   # node:test: búsqueda, read_page, límites, configuración
+bun install
+bun run db:migrate   # con DATABASE_URL en .env
+bun run dev
+bun run test   # node:test: búsqueda, read_page, límites, configuración
 ```
 
 http://localhost:3010
