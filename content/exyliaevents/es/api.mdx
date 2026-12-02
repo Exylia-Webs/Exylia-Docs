@@ -7,7 +7,7 @@ questions:
   - "¿Cómo añado un jugador a un evento desde código?"
   - "¿Qué eventos puedo escuchar?"
   - "¿Qué versión del plugin necesita la API?"
-updated: "1.11.0"
+updated: "1.13.0"
 ---
 
 `EventsService` es con lo que otro plugin averigua si un jugador está dentro de un minijuego, qué está
@@ -23,6 +23,10 @@ ExyliaAPI.get(EventsService.class).ifPresent(events ->
 <Callout type="note" title="Necesita exylia-api v1.133.0">
 `forceStart`, `openMenu` y los eventos del ciclo de vida llegaron en `v1.133.0`. Un artefacto anterior
 no tiene ninguno.
+</Callout>
+
+<Callout type="note" title="Las llamadas más nuevas necesitan exylia-api v1.651.0">
+`forceJoin`, `teamOf` y `GameEndEvent.getPlacements()` llegaron en `v1.651.0`. <Since v="1.13.0" />
 </Callout>
 
 <Callout type="note" title="Agregarlo a tu proyecto">
@@ -47,6 +51,7 @@ dispararlo.
 | Método | Qué hace |
 |---|---|
 | `Optional<GameEvent> eventOf(UUID)` | El evento en el que está un jugador, o vacío si no está en ninguno. |
+| `Optional<String> teamOf(UUID)` | El id del equipo en que está un jugador en un evento por equipos (su color en minúsculas: `red`, `blue`), o vacío si no está en ninguno. Sigue respondiendo mientras se atiende `GameEndEvent`. |
 | `Optional<GameEvent> eventById(String eventId)` | Un evento en curso por el id de la partida, o vacío si no hay ninguna con ese id. |
 | `List<GameEvent> runningEvents()` | Todos los eventos que corren ahora mismo, sin orden particular. |
 | `List<GameEvent> joinableEvents()` | Todos los eventos a los que todavía se podría dejar entrar a un jugador. |
@@ -97,6 +102,7 @@ reserva del jugador y los mensajes que ve. Un `false` es una negativa que ya se 
 | `Optional<GameEvent> start(String configId)` | Arranca una partida nueva de un evento configurado, o vacío si fue rechazada. |
 | `boolean forceEnd(String eventId)` | Termina un evento en curso ahora mismo, sin ganador. |
 | `boolean forceStart(String eventId)` | Empieza el juego de una partida ya, sin esperar la cuenta atrás. `true` si arrancó. |
+| `boolean forceJoin(Player, String eventId)` | Mete a un jugador en un evento en curso saltándose las comprobaciones de `join`, como hace `/eventsadmin forcejoin`. `true` si después quedó adentro. |
 
 `start` se rechaza cuando la definición está deshabilitada, incompleta o ya corriendo: una configuración
 aloja una partida por vez, porque la arena es parte de la configuración.
@@ -104,6 +110,8 @@ aloja una partida por vez, porque la arena es parte de la configuración.
 `forceEnd` es el corte administrativo: a los jugadores se les devuelve el inventario y se los manda a
 casa, y no se paga nada. Usalo para una decisión de moderación o un apagado, no para terminar una
 partida.
+
+`forceJoin` se salta el cooldown, la regla de mundo y la de cupo, y saca al jugador de cualquier evento en el que estuviera. Aun así dispara `GamePlayerJoinEvent` con `isForced()` en true, que un listener puede cancelar; entonces el jugador se queda donde estaba.
 
 `forceStart` es el arranque administrativo, para un anfitrión que no quiere esperar: no mira el mínimo
 de jugadores, solo que haya alguien en la partida. Se rechaza si la partida ya se está jugando o
@@ -132,7 +140,7 @@ pueden cancelar, y los dos se disparan antes de quitarle nada a nadie.
 | `GameBeginEvent` | Terminó la cuenta atrás: los jugadores están en la arena y corre el reloj. `getEvent()`. | No |
 | `GamePlayerEliminateEvent` | Un jugador quedó fuera del juego y se queda en el evento mirando. `getPlayer()`, `getEvent()`. | No |
 | `GamePlayerLeaveEvent` | Un jugador salió de la partida, jugando o mirando. `getPlayer()`, `getEvent()`. | No |
-| `GameEndEvent` | La partida terminó. `getEvent()`, `getWinners()`, `getReason()`. | No |
+| `GameEndEvent` | La partida terminó. `getEvent()`, `getWinners()`, `getPlacements()`, `getReason()`. | No |
 
 ```java
 @EventHandler
@@ -154,8 +162,7 @@ que avisale vos a quien lo lanzó.
 
 **`GamePlayerJoinEvent`** se dispara cuando la partida tiene lugar y el jugador está libre, en un mundo
 permitido e inscripto donde el evento lo pide, antes de reservarlo, guardar su inventario o
-teletransportarlo. Solo se pregunta por entradas para jugar: espectar y que un admin fuerce a un
-jugador adentro no pasan por acá, y `/events join` sigue a una entrada rechazada dejando que el jugador
+teletransportarlo. Solo se pregunta por entradas para jugar: espectar no pasa por acá, y una entrada forzada (`/eventsadmin forcejoin`, `forceJoin`) también se pregunta, con `isForced()` en true, aunque se saltó las comprobaciones del plugin. `/events join` sigue a una entrada rechazada dejando que el jugador
 mire, cancelada incluida. `getEvent()` todavía no lo cuenta.
 
 **`GamePlayerEliminateEvent`** se dispara antes de que el juego mire si eso deja un ganador, y
@@ -173,7 +180,7 @@ todavía los lista a todos. `getReason()` es un `GameEndReason`:
 | `FINISHED` | Jugada hasta un resultado — con ganadores o sin ellos — y anunciada. |
 | `STOPPED` | Detenida antes de un resultado: por un admin, un apagado, un evento en espera al que nadie entró a tiempo, o el último jugador saliendo antes de empezar. Nadie la gana. |
 
-`getWinners()` tiene más de un UUID en un juego por equipos o un resultado compartido, viene vacío en
+`getPlacements()` lista los puestos, del mejor al peor, con los ganadores primero y todos los demás detrás; los juegos que se ganan por puntos ordenan por puntos. Viene vacío si nadie ganó, y en los juegos por equipos solo trae a los ganadores (usa `teamOf` para el equipo ganador). `getWinners()` tiene más de un UUID en un juego por equipos o un resultado compartido, viene vacío en
 una partida detenida, y sus jugadores no tienen por qué seguir conectados. Cuando la salida del último
 jugador detiene una partida, su `GameEndEvent` llega antes que su `GamePlayerLeaveEvent`.
 

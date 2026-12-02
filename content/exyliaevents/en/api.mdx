@@ -7,7 +7,7 @@ questions:
   - "How do I add a player to an event from code?"
   - "Which events can I listen to?"
   - "Which plugin version does the API need?"
-updated: "1.11.0"
+updated: "1.13.0"
 ---
 
 `EventsService` is how another plugin finds out whether a player is inside a minigame, what is running
@@ -23,6 +23,10 @@ ExyliaAPI.get(EventsService.class).ifPresent(events ->
 <Callout type="note" title="Needs exylia-api v1.133.0">
 `forceStart`, `openMenu` and the lifecycle events arrived in `v1.133.0`. An older artifact has none of
 them.
+</Callout>
+
+<Callout type="note" title="Needs exylia-api v1.651.0 for the newest calls">
+`forceJoin`, `teamOf` and `GameEndEvent.getPlacements()` arrived in `v1.651.0`. <Since v="1.13.0" />
 </Callout>
 
 <Callout type="note" title="Adding it to your project">
@@ -46,6 +50,7 @@ writes rows, so call those on the main thread and no more often than a player co
 | Method | What it does |
 |---|---|
 | `Optional<GameEvent> eventOf(UUID)` | The event a player is in, or empty when they are in none. |
+| `Optional<String> teamOf(UUID)` | The id of the team a player is on in a team event (its colour in lower case: `red`, `blue`), or empty when they are on none. It still answers while `GameEndEvent` is handled. |
 | `Optional<GameEvent> eventById(String eventId)` | One running event by the id of the run, or empty when nothing is running under it. |
 | `List<GameEvent> runningEvents()` | Every event running right now, in no particular order. |
 | `List<GameEvent> joinableEvents()` | Every event a player could still be let into. |
@@ -97,12 +102,15 @@ to them.
 | `Optional<GameEvent> start(String configId)` | Starts a new run of a configured event, or empty when it was refused. |
 | `boolean forceEnd(String eventId)` | Ends a running event now, without a winner. |
 | `boolean forceStart(String eventId)` | Begins play in a run now, without waiting out its countdown. `true` when play began. |
+| `boolean forceJoin(Player, String eventId)` | Puts a player into a running event past the checks `join` makes, as `/eventsadmin forcejoin` does. `true` when they are in it afterwards. |
 
 `start` is refused when the definition is disabled, incompletely set up, or already running: one
 configuration hosts one run at a time, because the arena is part of the configuration.
 
 `forceEnd` is the administrative stop — players are given their inventories back and sent home, and
 nothing is paid out. Use it for a moderation call or a shutdown, not to finish a game.
+
+`forceJoin` skips the cooldown, the world rule and the room check, and takes the player out of any event they were in first. It still fires `GamePlayerJoinEvent` with `isForced()` true, which a listener may cancel; the player then stays where they were.
 
 `forceStart` is the administrative start, for a host who does not want to wait: the minimum player
 count is not checked, only that somebody is in the run. It is refused when the run is already being
@@ -131,7 +139,7 @@ both fire before anything has been taken from anybody.
 | `GameBeginEvent` | The countdown is over: the players are in the arena and the clock is running. `getEvent()`. | No |
 | `GamePlayerEliminateEvent` | A player is out of the game and stays in the event to watch. `getPlayer()`, `getEvent()`. | No |
 | `GamePlayerLeaveEvent` | A player has left the run, playing or watching. `getPlayer()`, `getEvent()`. | No |
-| `GameEndEvent` | The run is over. `getEvent()`, `getWinners()`, `getReason()`. | No |
+| `GameEndEvent` | The run is over. `getEvent()`, `getWinners()`, `getPlacements()`, `getReason()`. | No |
 
 ```java
 @EventHandler
@@ -152,8 +160,7 @@ or an API call. The plugin cannot know why you refused, so tell the starter your
 
 **`GamePlayerJoinEvent`** fires once the run has room and the player is free, in an allowed world and
 signed up where the event asks for it, before their claim is taken, their inventory saved or they are
-teleported. Only joins to play are asked: spectating and an admin forcing a player in go around it,
-and `/events join` follows a refused join by letting the player watch instead, a cancelled one
+teleported. Only joins to play are asked: spectating goes around it, and a forced join (`/eventsadmin forcejoin`, `forceJoin`) is asked too, with `isForced()` true, though it skipped the plugin's own checks. `/events join` follows a refused join by letting the player watch instead, a cancelled one
 included. `getEvent()` does not count them yet.
 
 **`GamePlayerEliminateEvent`** fires before the game checks whether that leaves a winner, and
@@ -171,7 +178,7 @@ everybody. `getReason()` is a `GameEndReason`:
 | `FINISHED` | Played to a result — winners or not — and announced. |
 | `STOPPED` | Stopped before a result: by an admin, a shutdown, a waiting event nobody joined in time, or the last player walking out before it began. Nobody wins one. |
 
-`getWinners()` holds more than one UUID for a team game or a shared result, is empty for a stopped
+`getPlacements()` lists the places, best first, the winners first and everybody behind them after; games won on points rank by points. It is empty when nobody won, and for team games it holds only the winners (use `teamOf` for the winning team). `getWinners()` holds more than one UUID for a team game or a shared result, is empty for a stopped
 run, and its players need not still be online. When the last player's leave stops a run, that run's
 `GameEndEvent` arrives before their `GamePlayerLeaveEvent`.
 
