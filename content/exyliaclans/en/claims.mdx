@@ -1,16 +1,18 @@
 ---
 title: "Claim land for a clan"
-description: "One rectangle per clan: the selection tool, the price, the two protection modes, reclaiming and the map."
+description: "Rectangles for a clan: the selection tool, the price, how many a clan may hold, the two protection modes, reclaiming, unclaiming and the map."
 questions:
   - "How do I claim land for a clan?"
   - "How much does a claim cost?"
   - "How do I protect claims without WorldGuard?"
   - "How do I change the shape of a claim?"
+  - "Can a clan have more than one claim?"
+  - "How do I give up one claim and keep the others?"
 badge: "guide"
-updated: "1.4.0"
+updated: "1.6.0"
 ---
 
-Give a clan its own protected piece of land: one rectangle that the leader marks with a golden hoe and pays for from the clan bank.
+Give a clan its own protected piece of land: rectangles that a member with the right rank marks with a golden hoe and pays for from the clan bank. A clan holds one claim by default; you can allow more.
 
 ## Before you start
 
@@ -45,13 +47,14 @@ Run `/clan map`. Your claim shows as green glass pillars with an emerald block. 
 price = base-price + (X × Z) × price-per-block
 ```
 
-With the defaults, a base of 500 and 1.0 per block, a 20 × 20 rectangle costs 500 + 400 = **900**. A clan owns at most one claim, between 25 and 10 000 blocks by default.
+With the defaults, a base of 500 and 1.0 per block, a 20 × 20 rectangle costs 500 + 400 = **900**. A claim is between 25 and 10 000 blocks by default. Each claim after the first can cost more, see [Several claims](#several-claims).
 
 A claim is refused when:
 
-- the clan already has one, or the two corners are in different worlds;
+- the clan already holds as many claims as it may (`claims.max-claims`), or the two corners are in different worlds;
 - the area is under `min-area` (25) or over `max-area` (10 000);
-- it overlaps a WorldGuard region or another clan's claim;
+- it overlaps a WorldGuard region or another clan's claim, or one of the clan's own claims;
+- it would take the clan past `max-total-area` blocks across all its claims;
 - it is within `min-separation` blocks (5) of another clan's claim; `0` turns this off;
 - the clan bank cannot pay.
 
@@ -75,20 +78,33 @@ Under `BUILTIN`, three rank permissions decide who may act inside the claim: `BU
 
 ## Going further
 
+### Several claims
+
+A clan holds `claims.max-claims` claims at once. It ships as `1`, so nothing changes until you raise it. <Since v="1.6.0" />
+
+- **Per rank:** `exyliaclans.claims.<n>` on the clan leader replaces `max-claims` (highest wins, read while the leader is online), like `exyliaclans.claimarea.<n>` does for the size. See [Permissions](/docs/exyliaclans/permissions#per-rank-numbers).
+- **Total size:** `max-total-area` caps the blocks all of a clan's claims cover together. `0` (the default) is no cap.
+- **Price:** each claim after the first costs `extra-claim-multiplier` times the one before it, applied once per claim already held. With the default `1.0` every claim is priced the same; with `1.5` the second claim costs 1.5 times its normal price and the third 2.25 times.
+- **Not overlapping:** a claim may touch another claim of the same clan, but never overlap it.
+
+Run `/clan claims` (or click **Claims** in `/clan`) to open the clan's land: one card per claim with its world, centre, size and area. Left-click a card to show that claim's corners, right-click to unclaim it. **New claim** at the bottom starts the selection; when the clan is at its limit the button is muted and says so.
+
+When a clan is at its limit, `/clan claim` tells you and, if `reclaim-enabled` is on, points you to `/clan reclaim`.
+
 ### Raidable claims
 
 When the owning clan's DTR drops below zero its claim stops protecting anything. It protects again once the DTR regenerates above zero. See [DTR](/docs/exyliaclans/dtr).
 
 ### Shrink a claim
 
-Run `/clan reclaim` (needs `CLAIM_LAND`). It uses the same tool, with the current bounds shown in orange glass and gold blocks. The new rectangle must fit **inside** the old one, so a reclaim only shrinks a claim. It costs `reclaim-fee` (default `0.0`), is off if `reclaim-enabled` is `false`, and is refused while the clan is raidable.
+Stand inside the claim you want to change and run `/clan reclaim` (needs `CLAIM_LAND`); from anywhere else it opens the clan's claims to find one. It uses the same tool, with the current bounds shown in orange glass and gold blocks. The new rectangle must fit **inside** the old one, so a reclaim only shrinks a claim. It costs `reclaim-fee` (default `0.0`), is off if `reclaim-enabled` is `false`, and is refused while the clan is raidable.
 
 ### Give the land up
 
-Run `/clan unclaim` (needs `UNCLAIM_LAND`). It is refused unless the clan's DTR state is `NORMAL`, so a clan cannot drop its land in the middle of a raid.
+Stand inside a claim and run `/clan unclaim` (needs `UNCLAIM_LAND`) to give up that one, after a confirmation. From anywhere else it opens the clan's claims. `/clan unclaim all` gives up every claim, also after a confirmation. Both are refused unless the clan's DTR state is `NORMAL`, so a clan cannot drop its land in the middle of a raid.
 
-<Callout type="warning" title="Unclaiming clears the clan home">
-The home has to be inside the claim, so removing the claim removes the home too. Setting it again means claiming again first.
+<Callout type="warning" title="Unclaiming can clear the clan home">
+The home has to be inside a claim, so removing the claim the home stands in removes the home too. Setting it again means standing in one of the clan's claims. Unclaiming a different claim leaves the home alone.
 </Callout>
 
 ### See every claim nearby
@@ -102,6 +118,9 @@ claims:
   price-per-block: 1.0
   min-area: 25
   max-area: 10000
+  max-claims: 1
+  max-total-area: 0
+  extra-claim-multiplier: 1.0
   pillar-duration-seconds: 10
   min-separation: 5
   map-radius: 200
@@ -110,7 +129,7 @@ claims:
   protection-mode: WORLDGUARD
 ```
 
-All defaults above are the ones the plugin writes into `config.yml`. A claim is stored as `minX`, `minZ`, `maxX`, `maxZ` and has no vertical bound: it owns its columns from bedrock to sky. `exyliaclans.claimarea.<n>` on the clan leader replaces `max-area` (highest wins, read while the leader is online).
+All defaults above are the ones the plugin writes into `config.yml`. A clan's claims are kept oldest first (a `createdAt` timestamp orders them). A claim is stored as `minX`, `minZ`, `maxX`, `maxZ` and has no vertical bound: it owns its columns from bedrock to sky. `exyliaclans.claimarea.<n>` on the clan leader replaces `max-area` and `exyliaclans.claims.<n>` replaces `max-claims` (highest wins, read while the leader is online).
 
 The golden hoe cannot be dropped or stored (opening any inventory is blocked during a session), does not drop on death and is removed from the inventory on join. Towers are packet-only, so no block is placed, and only empty space is drawn, so a tower breaks where terrain is in the way.
 
