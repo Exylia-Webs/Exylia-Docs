@@ -195,10 +195,13 @@ export function Sidebar({
   lang: Lang;
 }) {
   return (
-    <aside className="sticky top-[124px] hidden max-h-[calc(100vh-9.75rem)] w-[248px] shrink-0 overflow-y-auto scroll-thin pb-16 pr-4 lg:block">
-      <PluginSwitcher current={plugin} lang={lang} />
-      <div className="mt-8">
-        <NavTree sections={sections} lang={lang} />
+    // Sticky wrapper + inner scroller: Firefox can route the wheel to the page when the sticky box is itself the scroller.
+    <aside className="sticky top-[124px] hidden w-[248px] shrink-0 self-start lg:block">
+      <div className="max-h-[calc(100vh-9.75rem)] overflow-y-auto scroll-thin pb-16 pr-4">
+        <PluginSwitcher current={plugin} lang={lang} />
+        <div className="mt-8">
+          <NavTree sections={sections} lang={lang} />
+        </div>
       </div>
     </aside>
   );
