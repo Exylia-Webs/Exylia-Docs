@@ -1,0 +1,66 @@
+---
+title: "Red"
+description: "Usa ExyliaUhcCore en varios servidores: lobbies que envían jugadores a servidores de juego, un servidor de fábrica y plantillas compartidas."
+questions:
+  - "¿Puedo usar ExyliaUhcCore en una red con lobby?"
+  - "¿Cómo envían los lobbies a los jugadores a una partida UHC?"
+  - "¿Puede un servidor solo hacer mapas para los demás?"
+  - "¿Qué necesito para montar una red?"
+  - "¿Cómo funcionan las estadísticas entre servidores?"
+updated: "1.0.0"
+---
+
+Con un servidor basta. Para una red más grande, cada servidor tiene cualquier mezcla de tres roles, y los lobbies envían a los jugadores al servidor donde se está formando una partida.
+
+<Callout type="warning" title="Sin verificar tras un proxy">
+El modo de red solo se ha probado con tests unitarios. Ninguna configuración con un proxy real lo ha ejecutado aún, así que pruébalo en una red de pruebas antes de fiarte de él.
+</Callout>
+
+## Los roles
+
+| Rol | Dónde | Qué hace |
+|---|---|---|
+| `game` | `maps.yml` | Juega partidas en plantillas. Activado por defecto. |
+| `factory` | `maps.yml` | Hace plantillas en segundo plano. Solo Paper. Activado por defecto. |
+| `lobby` | `network.yml` | Envía a un servidor de juego a los jugadores que hacen `/uhc join`, con su grupo. Desactivado por defecto. |
+
+Un lobby que también es servidor de juego mantiene aquí a los jugadores cuando es la mejor opción.
+
+## Qué necesitas
+
+- El mismo Redis en todos los servidores, en el `database.yml` de cada uno (mira [Configurar la base de datos](/docs/exylialib/configurar-base-de-datos)).
+- ExyliaProxyUtils en el proxy, con el nombre de cada servidor del proxy igual a su `server-id`.
+
+## Configúralo
+
+<Steps>
+  <Step title="El lobby">
+    En `maps.yml` pon `game: false` y `factory: false`. En `network.yml` pon `lobby: true`.
+  </Step>
+  <Step title="Los servidores de juego">
+    Deja los valores por defecto. Dale a cada uno un `server-id` igual a su nombre en el proxy.
+  </Step>
+  <Step title="Comparte plantillas (opcional)">
+    Apunta `shared-folder` en `maps.yml` a una carpeta a la que lleguen todos los servidores. Configura un servidor de fábrica dedicado con `game: false`, `factory: true` y `produce-into: shared`, para que los servidores de juego nunca gasten sus ticks haciendo mapas. Mira [Fábrica de mapas](/docs/exyliauhccore/fabrica-de-mapas).
+  </Step>
+  <Step title="Pruébalo">
+    En el lobby, dos jugadores forman un grupo y el líder ejecuta `/uhc join fast_uhc_duo`. Los dos deben llegar al servidor de juego a una partida en formación, como un equipo. `/uhc leave` allí los devuelve al lobby.
+  </Step>
+</Steps>
+
+## Cómo se encamina a un jugador
+
+- Cada dos segundos cada servidor publica su estado: si acepta partidas, los jugadores por modo y los asientos de su partida pública en formación más llena.
+- Las tarjetas de modo de un lobby muestran el recuento en vivo de toda la red. Sin Redis, el recuento es solo de este servidor.
+- Con `/uhc join`, el lobby elige el servidor de juego cuya partida en formación de ese modo está más llena y tiene sitio para todo el grupo; si no, el servidor que acepta con menos jugadores. Le pide que reserve asientos, espera a que llegue el grupo (`arrival-wait`, 30 segundos por defecto) y mueve a cada miembro con ExyliaProxyUtils. Cuando llegan, o se acaba el tiempo, los presentes entran en cola como un equipo.
+- Con `return-home: true` (el valor por defecto), un jugador enviado por un lobby vuelve a ese lobby cuando acaba la partida o se va.
+- Sin red, o cuando ningún otro servidor responde, el jugador juega en este servidor.
+
+## Estadísticas y ratings entre servidores
+
+`stats-scope` en `progress.yml` dice quién comparte estadísticas y ratings de ranked: `default` sigue el grupo de red de ExyliaLib, `global`, `server`, o el nombre de un grupo. Mira [Ranked y estadísticas](/docs/exyliauhccore/ranked-y-estadisticas).
+
+<Cards>
+  <Card title="Fábrica de mapas" href="/docs/exyliauhccore/fabrica-de-mapas">Plantillas compartidas.</Card>
+  <Card title="Problemas comunes" href="/docs/exyliauhccore/problemas-comunes">Qué no se ha verificado en el juego.</Card>
+</Cards>

@@ -2207,6 +2207,53 @@ const TYCOON_NAV: NavGroup[] = [
   },
 ];
 
+const UHC_NAV: NavGroup[] = [
+  {
+    label: { en: "Getting started", es: "Empezar" },
+    pages: [
+      page("introduction", "introduction", "introduccion"),
+      page("installation", "installation", "instalacion"),
+      page("first-steps", "first-steps", "primeros-pasos"),
+    ],
+  },
+  {
+    label: { en: "Gameplay", es: "Jugabilidad" },
+    pages: [
+      page("how-matches-work", "how-matches-work", "como-es-una-partida"),
+      page("modes", "modes", "modos"),
+      page("scenarios", "scenarios", "escenarios"),
+      page("zones", "zones", "zonas"),
+      page("nether-and-meetup", "nether-and-meetup", "nether-y-meetup"),
+      page("ranked-and-stats", "ranked-and-stats", "ranked-y-estadisticas"),
+    ],
+  },
+  {
+    label: { en: "Admin", es: "Administración" },
+    pages: [
+      page("admin-panel", "admin-panel", "panel-admin"),
+      page("mode-files", "mode-files", "archivos-de-modo"),
+      page("map-factory", "map-factory", "fabrica-de-mapas"),
+      page("network", "network", "red"),
+    ],
+  },
+  {
+    label: { en: "Reference", es: "Referencia" },
+    pages: [
+      page("commands", "commands", "comandos"),
+      page("permissions", "permissions", "permisos"),
+      page("placeholders", "placeholders", "placeholders"),
+      page("configuration", "configuration", "configuracion"),
+    ],
+  },
+  {
+    label: { en: "Help", es: "Ayuda" },
+    pages: [
+      page("troubleshooting", "troubleshooting", "problemas-comunes"),
+      page("faq", "faq", "faq"),
+    ],
+  },
+];
+
 const JOBS_NAV: NavGroup[] = [
   {
     label: { en: "Getting started", es: "Empezar" },
@@ -3065,6 +3112,27 @@ export const plugins: Plugin[] = [
       { en: "Folia", es: "Folia" },
     ],
     nav: TYCOON_NAV,
+  },
+  {
+    id: "exyliauhccore",
+    name: "ExyliaUhcCore",
+    tagline: { en: "Automatic UHC matches on maps made in advance", es: "Partidas UHC automáticas en mapas hechos de antemano" },
+    summary: {
+      en: "Players queue and matches form, run and end by themselves, several at once on one server. A background factory makes PvP-friendly map templates ahead of time, locally or shared across a network, so no world is generated while players wait. 17 modes from Classic with a Nether to Fast UHC, Meetup, Chaos and Moles, 45 scenarios, a border that is the show (drift, pulse and collapse zones, supply drops, hot zones, final arena), reconnecting bodies, spectating, ELO ranked with seasons, leaderboards, rewards and private games for events. Built on ExyliaLib.",
+      es: "Los jugadores entran en la cola y las partidas se forman, se juegan y terminan solas, varias a la vez en un servidor. Una fábrica en segundo plano hace plantillas de mapa pensadas para PvP con antelación, en local o compartidas en una red, así que no se genera ningún mundo mientras los jugadores esperan. 17 modos, desde Classic con Nether hasta Fast UHC, Meetup, Chaos y Topos, 45 escenarios, una zona que es el espectáculo (zonas drift, pulse y collapse, suministros, zonas calientes, arena final), cuerpos que esperan a quien se reconecta, espectador, ranked con ELO y temporadas, rankings, recompensas y partidas privadas para eventos. Construido sobre ExyliaLib.",
+    },
+    version: "1.0.0",
+    status: "soon",
+    category: { en: "Gamemode", es: "Modo de juego" },
+    minecraft: "1.21.1+ · Folia 1.21.4+",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/uhccore/ExyliaUhcCoreBanner.webp",
+    tags: [
+      { en: "UHC", es: "UHC" },
+      { en: "Automatic", es: "Automático" },
+      { en: "Ranked", es: "Ranked" },
+      { en: "Folia", es: "Folia" },
+    ],
+    nav: UHC_NAV,
   },
   {
     id: "exyliaenchants",

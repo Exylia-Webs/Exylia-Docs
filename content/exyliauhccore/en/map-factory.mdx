@@ -1,0 +1,87 @@
+---
+title: "Map factory and templates"
+description: "How ExyliaUhcCore makes UHC maps in the background, stores them locally or in a shared folder, and hands copies to matches."
+questions:
+  - "How does ExyliaUhcCore make UHC maps?"
+  - "How many templates should the server keep ready?"
+  - "How do I make a template from a seed I choose?"
+  - "Can several servers share the same templates?"
+  - "What happens when no template is ready?"
+  - "How do I stop the factory from lagging my server?"
+updated: "1.0.0"
+---
+
+A match plays on a copy of a **template**, a world made in advance. The **factory** makes templates in the background and keeps a stock ready; the **pool** hands out copies. All of it is configured in `maps.yml`.
+
+## How a template is made
+
+<Steps>
+  <Step title="Pick a seed">
+    First an admin seed (`/uhcadmin maps seed`), then the curated list that ships with the plugin (`fast` and `classic`), then random seeds. The list's read position is kept in `templates/factory-state.yml`.
+  </Step>
+  <Step title="Probe it">
+    Biomes are read on a grid (`probe.step`, 32 blocks) without generating terrain. A seed is rejected when more than 10% of the map is ocean or a blacklisted biome (mushroom fields and the jungles), or when a random or admin seed scores under 500 out of 1000 (land, biome variety, a river near the centre).
+  </Step>
+  <Step title="Generate only what a match reaches">
+    Only the radius plus a margin (32 blocks) is generated. The factory speeds up while the server is idle and halves its pace when a tick takes longer than 25 ms, so it never costs a running match its TPS.
+  </Step>
+  <Step title="Shape it for PvP">
+    The passes below are applied chunk by chunk. A size lists the passes it uses.
+  </Step>
+  <Step title="Publish">
+    A flat centre arena and 8 landmarks are pasted, 256 standing spots are measured for the scatter, a 128 by 128 preview picture is drawn (used by the zone map), and the template is stored.
+  </Step>
+</Steps>
+
+### Shaping passes
+
+| Pass | What it does |
+|---|---|
+| `centre-arena` | Pastes an arena at 0,0 for the final fight (`plains` or `ruins`, per size). |
+| `tame` | Caps peaks near the centre (height 110, radius 160), fills surface lava lakes and fills caves under the centre (radius 48). |
+| `ores` | Multiplies diamond 1.5, gold 1.5, iron 1.25 (lapis stays 1.0), turns andesite, diorite, granite and tuff into stone, and removes amethyst geodes and sculk. |
+| `structures` | Fills ancient cities and trial chambers with rock and monuments with water. |
+| `comfort` | Adds sugar cane on shores and small herds of animals. |
+| `pois` | Stamps landmarks on flat spots: abandoned camp, collapsed mine, fallen obelisk, forge ruin, hunter's lookout, overgrown cottage, ruined watchtower, stone circle, sunken shrine and wagon wreck. At least 140 blocks apart, never at the centre, with chests filled from the `loot` tiers (`normal` and `rare`). |
+
+## Sizes and stock
+
+`sizes` in `maps.yml` has one entry per template size. A mode asks for a radius and gets the smallest size that covers it.
+
+| Size | Radius | Nether radius | Stock (`target`) | Warm copies | Uses before retiring |
+|---|---|---|---|---|---|
+| `fast` | 500 | none | 3 | 0 | 5 |
+| `classic` | 1000 | 250 | 2 | 0 | 3 |
+
+- **Stock:** the factory makes more whenever fewer than `target` ready templates exist.
+- **Warm copies:** copies kept already loaded, so a match starts without waiting for the copy. They are 0 by default.
+- **Uses:** each template is retired after `max-uses` matches and the factory replaces it. A mode never gets the same template twice in a row, and the least used one is picked.
+- Templates made by an older version of the plugin are retired at startup and replaced.
+
+## Where templates live
+
+- **Local:** `plugins/ExyliaUhcCore/templates/`.
+- **Shared:** a folder every server can reach, such as a mounted network drive, set as `shared-folder`. Templates are written to a temporary folder and renamed when complete, and read with a lock, so a half-written template is never copied.
+- `produce-into` is `local` or `shared`: where this server's factory puts what it makes.
+- Roles: `factory` makes templates (Paper only; off on Folia) and `game` plays on them, both from the local and the shared folder. A server can be both. A server with `game: false` and `factory: true` only produces.
+- With a shared folder each server counts its own uses in a file in the template folder, and the template retires when the total reaches `max-uses`. Two servers can hand out the last use at the same time, so a template can be used once more than the limit.
+
+## Admin tools
+
+- `/uhcadmin maps status` shows the stock against the target, the warm and live copies, and what the factory is doing.
+- `/uhcadmin maps list`, `produce <size> [count]`, `seed <size> <seed>`, `retire <id>` and `tp <id>` (look inside a copy).
+- In `/uhcadmin`, **Templates**: left-click looks inside, right-click replaces a template, shift-click retires it, and **Produce** makes one.
+- In `/uhcadmin`, **Settings**, **Maps**: the factory switch and the stock, warm and uses values of both sizes.
+
+## When no template is ready
+
+If a mode has no ready template of a size that fits, the match plays on a plain freshly created development world and the console warns `no template ... using a development world`. Such a world has no shaped terrain, landmarks or zone-map preview. On Folia, matches are refused when the Worlds plugin is missing. Let the factory finish its first templates before opening the server to players.
+
+<Callout type="tip" title="Keep the factory away from peak hours">
+Pregeneration slows down while the server lags, but it still uses the main thread for shaping (`shape-budget-ms`, 8 ms per tick by default). Lower `pregen.max-in-flight` or turn `factory` off on busy game servers and make templates on a separate factory server with a shared folder.
+</Callout>
+
+<Cards>
+  <Card title="Network" href="/docs/exyliauhccore/network">A factory server and several game servers.</Card>
+  <Card title="Configuration" href="/docs/exyliauhccore/configuration">Every key of maps.yml.</Card>
+</Cards>

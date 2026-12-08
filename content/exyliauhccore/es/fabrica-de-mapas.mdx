@@ -1,0 +1,87 @@
+---
+title: "Fábrica de mapas y plantillas"
+description: "Cómo ExyliaUhcCore hace mapas UHC en segundo plano, los guarda en local o en una carpeta compartida y entrega copias a las partidas."
+questions:
+  - "¿Cómo hace ExyliaUhcCore los mapas UHC?"
+  - "¿Cuántas plantillas debe tener listas el servidor?"
+  - "¿Cómo hago una plantilla con una semilla que elijo?"
+  - "¿Pueden varios servidores compartir las mismas plantillas?"
+  - "¿Qué pasa cuando no hay ninguna plantilla lista?"
+  - "¿Cómo evito que la fábrica meta lag al servidor?"
+updated: "1.0.0"
+---
+
+Una partida se juega en una copia de una **plantilla**, un mundo hecho de antemano. La **fábrica** hace plantillas en segundo plano y mantiene un stock listo; el **pool** reparte las copias. Todo se configura en `maps.yml`.
+
+## Cómo se hace una plantilla
+
+<Steps>
+  <Step title="Elegir una semilla">
+    Primero una semilla de administrador (`/uhcadmin maps seed`), luego la lista curada que viene con el plugin (`fast` y `classic`), luego semillas aleatorias. La posición de lectura de la lista se guarda en `templates/factory-state.yml`.
+  </Step>
+  <Step title="Sondearla">
+    Los biomas se leen en una cuadrícula (`probe.step`, 32 bloques) sin generar terreno. Una semilla se rechaza cuando más del 10% del mapa es océano o un bioma de la lista negra (campos de champiñones y junglas), o cuando una semilla aleatoria o de administrador puntúa menos de 500 sobre 1000 (tierra, variedad de biomas, un río cerca del centro).
+  </Step>
+  <Step title="Generar solo lo que alcanza una partida">
+    Solo se genera el radio más un margen (32 bloques). La fábrica acelera mientras el servidor está libre y reduce a la mitad su ritmo cuando un tick tarda más de 25 ms, así que nunca le cuesta TPS a una partida en curso.
+  </Step>
+  <Step title="Moldearla para PvP">
+    Las pasadas de abajo se aplican chunk a chunk. Cada tamaño indica qué pasadas usa.
+  </Step>
+  <Step title="Publicar">
+    Se pega una arena central plana y 8 puntos de interés, se miden 256 puntos de pie para la dispersión, se dibuja una imagen de vista previa de 128 por 128 (la usa el mapa de la zona) y se guarda la plantilla.
+  </Step>
+</Steps>
+
+### Pasadas de moldeado
+
+| Pasada | Qué hace |
+|---|---|
+| `centre-arena` | Pega una arena en 0,0 para la pelea final (`plains` o `ruins`, según el tamaño). |
+| `tame` | Limita los picos cerca del centro (altura 110, radio 160), rellena los lagos de lava de la superficie y rellena las cuevas bajo el centro (radio 48). |
+| `ores` | Multiplica diamante 1,5, oro 1,5, hierro 1,25 (el lapislázuli se queda en 1,0), convierte andesita, diorita, granito y toba en piedra, y quita geodas de amatista y sculk. |
+| `structures` | Rellena ciudades antiguas y cámaras de prueba con roca y monumentos con agua. |
+| `comfort` | Añade caña de azúcar en las orillas y pequeñas manadas de animales. |
+| `pois` | Coloca puntos de interés en terreno plano: campamento abandonado, mina derrumbada, obelisco caído, ruina de forja, mirador de cazador, cabaña cubierta de maleza, atalaya en ruinas, círculo de piedra, santuario hundido y restos de carro. A al menos 140 bloques entre sí, nunca en el centro, con cofres llenos según los niveles de `loot` (`normal` y `rare`). |
+
+## Tamaños y stock
+
+`sizes` en `maps.yml` tiene una entrada por tamaño de plantilla. Un modo pide un radio y recibe el tamaño más pequeño que lo cubre.
+
+| Tamaño | Radio | Radio del Nether | Stock (`target`) | Copias calientes | Usos antes de retirarse |
+|---|---|---|---|---|---|
+| `fast` | 500 | ninguno | 3 | 0 | 5 |
+| `classic` | 1000 | 250 | 2 | 0 | 3 |
+
+- **Stock:** la fábrica hace más siempre que haya menos de `target` plantillas listas.
+- **Copias calientes:** copias ya cargadas, para que una partida empiece sin esperar la copia. Son 0 por defecto.
+- **Usos:** cada plantilla se retira tras `max-uses` partidas y la fábrica la sustituye. Un modo nunca recibe la misma plantilla dos veces seguidas, y se elige la menos usada.
+- Las plantillas hechas por una versión anterior del plugin se retiran al arrancar y se sustituyen.
+
+## Dónde viven las plantillas
+
+- **Local:** `plugins/ExyliaUhcCore/templates/`.
+- **Compartida:** una carpeta a la que llegan todos los servidores, como una unidad de red montada, fijada en `shared-folder`. Las plantillas se escriben en una carpeta temporal y se renombran al terminar, y se leen con un bloqueo, así que nunca se copia una plantilla a medias.
+- `produce-into` es `local` o `shared`: dónde deja la fábrica de este servidor lo que hace.
+- Roles: `factory` hace plantillas (solo Paper; apagado en Folia) y `game` juega en ellas, tanto de la carpeta local como de la compartida. Un servidor puede ser ambos. Un servidor con `game: false` y `factory: true` solo produce.
+- Con una carpeta compartida cada servidor cuenta sus propios usos en un archivo de la carpeta de la plantilla, y la plantilla se retira cuando el total llega a `max-uses`. Dos servidores pueden entregar el último uso a la vez, así que una plantilla puede usarse una vez más que el límite.
+
+## Herramientas de administración
+
+- `/uhcadmin maps status` muestra el stock frente al objetivo, las copias calientes y en uso, y qué está haciendo la fábrica.
+- `/uhcadmin maps list`, `produce <size> [count]`, `seed <size> <seed>`, `retire <id>` y `tp <id>` (mirar dentro de una copia).
+- En `/uhcadmin`, **Plantillas**: clic izquierdo para mirar dentro, clic derecho para reemplazar una plantilla, clic con Mayús para retirarla, y **Producir** hace una.
+- En `/uhcadmin`, **Ajustes**, **Mapas**: el interruptor de la fábrica y los valores de stock, copias calientes y usos de ambos tamaños.
+
+## Cuando no hay ninguna plantilla lista
+
+Si un modo no tiene una plantilla lista de un tamaño adecuado, la partida se juega en un mundo de desarrollo liso recién creado y la consola avisa `no template ... using a development world`. Un mundo así no tiene terreno moldeado, puntos de interés ni vista previa del mapa de zona. En Folia, las partidas se rechazan cuando falta el plugin Worlds. Deja que la fábrica termine sus primeras plantillas antes de abrir el servidor a los jugadores.
+
+<Callout type="tip" title="Aleja la fábrica de las horas punta">
+La pregeneración se frena mientras el servidor va con lag, pero sigue usando el hilo principal para moldear (`shape-budget-ms`, 8 ms por tick por defecto). Baja `pregen.max-in-flight` o apaga `factory` en los servidores de juego con mucha carga, y haz las plantillas en un servidor de fábrica aparte con una carpeta compartida.
+</Callout>
+
+<Cards>
+  <Card title="Red" href="/docs/exyliauhccore/red">Un servidor de fábrica y varios servidores de juego.</Card>
+  <Card title="Configuración" href="/docs/exyliauhccore/configuracion">Todas las claves de maps.yml.</Card>
+</Cards>

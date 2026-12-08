@@ -1,0 +1,66 @@
+---
+title: "Network"
+description: "Run ExyliaUhcCore on several servers: lobbies that send players to game servers, a factory server and shared templates."
+questions:
+  - "Can I run ExyliaUhcCore on a network with a lobby?"
+  - "How do lobbies send players to a UHC match?"
+  - "Can one server only make maps for the others?"
+  - "What do I need to set up a network?"
+  - "How do stats work across servers?"
+updated: "1.0.0"
+---
+
+One server is enough. For a bigger network, each server has any mix of three roles, and lobbies send players to the server where a match is forming.
+
+<Callout type="warning" title="Not verified on a proxy">
+The network mode has been tested with unit tests only. No real proxy setup has run it yet, so test it on a staging network before you rely on it.
+</Callout>
+
+## The roles
+
+| Role | Where | What it does |
+|---|---|---|
+| `game` | `maps.yml` | Runs matches on templates. On by default. |
+| `factory` | `maps.yml` | Makes templates in the background. Paper only. On by default. |
+| `lobby` | `network.yml` | Sends players who `/uhc join` to a game server, their party with them. Off by default. |
+
+A lobby that is also a game server keeps players here when it is the best choice.
+
+## What you need
+
+- The same Redis on every server, set in each server's `database.yml` (see [Database setup](/docs/exylialib/database-setup)).
+- ExyliaProxyUtils on the proxy, with each proxy server's name equal to that server's `server-id`.
+
+## Set it up
+
+<Steps>
+  <Step title="The lobby">
+    In `maps.yml` set `game: false` and `factory: false`. In `network.yml` set `lobby: true`.
+  </Step>
+  <Step title="The game servers">
+    Leave the defaults. Give each a `server-id` that matches its name in the proxy.
+  </Step>
+  <Step title="Share templates (optional)">
+    Point `shared-folder` in `maps.yml` at a folder every server reaches. Set a dedicated factory server to `game: false`, `factory: true` and `produce-into: shared`, so game servers never spend their own ticks on map making. See [Map factory](/docs/exyliauhccore/map-factory).
+  </Step>
+  <Step title="Test it">
+    On the lobby, two players make a party and the leader runs `/uhc join fast_uhc_duo`. Both should arrive on the game server in one forming match, as one team. `/uhc leave` there sends them back to the lobby.
+  </Step>
+</Steps>
+
+## How a player is routed
+
+- Every two seconds each server publishes its state: whether it accepts matches, the players per mode, and the seats of its fullest forming public match.
+- The mode cards on a lobby show the live count across the network. Without Redis the count is just this server.
+- On `/uhc join`, the lobby picks the game server whose forming match of that mode is fullest and has room for the whole group; otherwise the accepting server with the fewest players. It asks that server to hold seats, waits for the group to arrive (`arrival-wait`, 30 seconds by default), and moves each member through ExyliaProxyUtils. When they arrive, or the time runs out, the ones present are queued as one team.
+- With `return-home: true` (the default), a player a lobby sent comes back to that lobby when the match ends or they leave.
+- Without a network, or when no other server answers, the player plays on this server.
+
+## Stats and ratings across servers
+
+`stats-scope` in `progress.yml` says who shares stats and ranked ratings: `default` follows ExyliaLib's network group, `global`, `server`, or a group's name. See [Ranked and stats](/docs/exyliauhccore/ranked-and-stats).
+
+<Cards>
+  <Card title="Map factory" href="/docs/exyliauhccore/map-factory">Shared templates.</Card>
+  <Card title="Troubleshooting" href="/docs/exyliauhccore/troubleshooting">What has not been verified in game.</Card>
+</Cards>

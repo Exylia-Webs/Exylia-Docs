@@ -1,0 +1,94 @@
+---
+title: "Zonas"
+description: "Cómo funciona la zona de ExyliaUhcCore: estilos de fase, qué ven los jugadores, suministros, zonas calientes, la arena final y la prórroga."
+questions:
+  - "¿Cómo funciona la zona UHC en ExyliaUhcCore?"
+  - "¿Qué son los estilos de zona shrink, drift, pulse, pause y collapse?"
+  - "¿Cómo funcionan los suministros y las zonas calientes?"
+  - "¿Cómo quito la pantalla roja fuera de la zona?"
+  - "¿Cómo hago que la pelea final ocurra en una arena pequeña?"
+  - "¿Qué pasa después de la última fase de la zona?"
+updated: "1.0.0"
+---
+
+La zona le dice a cada jugador hacia dónde va la partida y cuándo. Esta página cubre las fases que define un modo, lo que ven los jugadores y los eventos dentro de la zona.
+
+## Fases
+
+La lista `border:` de un modo es el plan, en orden. Cada fase espera `wait`, y luego se cierra a `size` (el lado del cuadrado) durante `shrink`. `damage` es la vida perdida por bloque fuera de la zona, por segundo.
+
+```yaml
+border:
+  - { wait: 5m, shrink: 2m30s, size: 360, damage: 0.2, style: shrink }
+  - { wait: 90s, shrink: 90s, size: 220, damage: 0.4, style: drift, events: [supply-drop] }
+  - { wait: 30s, shrink: 40s, size: 20, damage: 2.0, style: collapse, teleport: true }
+```
+
+| Estilo | Qué hace la zona |
+|---|---|
+| `shrink` | Se cierra sobre el mismo centro. El valor por defecto. |
+| `drift` | La siguiente zona es un cuadrado aleatorio dentro de la actual que aún contiene el centro del mapa, y la zona se desliza hacia allí en pasos pequeños. |
+| `pulse` | Se cierra y luego se abre de nuevo `rebound` bloques durante 6 segundos: un respiro. |
+| `pause` | Se queda quieta durante todo el `wait` más `shrink`. |
+| `collapse` | Cae sobre el centro. Con `teleport: true` primero se hace una cuenta atrás y todos se mueven a la arena final. |
+
+`events:` en una fase inicia `supply-drop` y `hot-zone` dentro de la siguiente zona.
+
+La zona real del mundo se mueve con una interpolación suave en el cliente. La pantalla roja, el anillo y la flecha se dibujan a partir de una copia por jugador.
+
+## Qué ven los jugadores
+
+- **Anillo en el suelo:** el borde de la siguiente zona, dibujado solo cerca del jugador (placas de cristal azul claro con postes cada 12 bloques), nunca el círculo entero.
+- **Viñeta roja:** la pantalla se pone roja cuando un jugador está fuera de la siguiente zona, tan fuerte como `vignette.strength` en su borde.
+- **Partículas en el muro:** sobre el muro de la zona, para los jugadores a menos de `wall-particles.distance` bloques.
+- **Flecha:** una flecha del HUD con la distancia a la zona segura mientras estás fuera de la siguiente zona.
+- **Mapa de la zona:** agáchate y cambia de mano para poner un mapa en la mano. Muestra la vista previa de la plantilla, la zona en rojo, la siguiente zona en blanco, la zona caliente, los suministros y los compañeros. Se oculta cuando el jugador cambia de ranura o hace clic.
+- **Barra de jefe:** `Zone 3/6 · closes in 2:10 · 500 → 250`. Es morada, amarilla en los últimos 30 segundos, roja mientras se cierra, verde en una pausa y blanca en la zona final.
+- **Barra lateral:** la etiqueta y el tiempo de la zona, y el tamaño de la zona.
+
+## Suministros
+
+Una caja aterriza dentro de la siguiente zona: un barril cae con un paracaídas y cuerdas, un círculo en el suelo se llena según corre el temporizador, y un haz de luz de 160 bloques de alto se mantiene hasta que se abre el cofre (o se agota `beam`). El cofre lleva las líneas de botín del modo (`zone.supply-drop.loot`, cada una `MATERIAL MIN MAX CHANCE`). Los sonidos son suaves y no hay fuegos artificiales.
+
+## Zonas calientes
+
+Un anillo brillante marca un círculo dentro de la siguiente zona. Quien esté dentro recibe `xp` de experiencia por segundo durante `duration`.
+
+## Arena final y prórroga
+
+- Una fase `collapse` con `teleport: true` cuenta atrás `final-arena.countdown` con títulos, y luego mueve a todos a un anillo dentro de un cuadrado de `final-arena.size` alrededor del centro, y la zona se cierra desde allí. Fast Duo, Trio y Squad la usan.
+- **Prórroga:** `overtime.after` de que termine la última fase, no hay regeneración, los jugadores brillan y la zona se cierra a 1 durante `overtime.shrink` con `overtime.damage`.
+
+## Opciones de la sección `zone:`
+
+Todas las claves son opcionales y van en el archivo del modo. Mira [Archivos de modo](/docs/exyliauhccore/archivos-de-modo).
+
+<Details title="Valores por defecto y rangos">
+
+| Clave | Por defecto | Rango |
+|---|---|---|
+| `ring.enabled` | `true` | |
+| `ring.block` | `LIGHT_BLUE_STAINED_GLASS` | |
+| `ring.colour` | `{info}` | |
+| `ring.reach` | 20 | 4-48 (bloques de borde dibujados a cada lado) |
+| `ring.distance` | 48 | 8-128 (cuánto debe acercarse un jugador al borde) |
+| `vignette.enabled` | `true` | |
+| `vignette.strength` | 0.3 | 0-0.9 |
+| `wall-particles.enabled`, `.distance` | `true`, 20 | 4-64 |
+| `minimap` | `true` | |
+| `hud-arrow` | `true` | |
+| `drift-step-ticks` | 1 | 1-20 (1 es lo más suave) |
+| `supply-drop.fall`, `.height`, `.beam` | 8s, 45, 3m | altura 10-120 |
+| `supply-drop.loot` | manzanas doradas, diamantes, hierro, flechas, botellas de XP, un libro, una pechera de diamante, curación, ternera, perlas | |
+| `hot-zone.radius`, `.duration`, `.xp` | 12, 60s, 3 | radio 3-64, xp 0-100 |
+| `final-arena.size`, `.countdown` | 60, 5s | tamaño 8-400 |
+| `overtime.enabled`, `.after`, `.shrink`, `.damage`, `.glowing` | `true`, 60s, 60s, 2.0, `true` | |
+
+</Details>
+
+Los modos Meetup desactivan el mapa de la zona y usan una zona virtual por partida, así que varios Meetup pueden compartir un mundo de arena; mira [Nether y Meetup](/docs/exyliauhccore/nether-y-meetup).
+
+<Cards>
+  <Card title="Archivos de modo" href="/docs/exyliauhccore/archivos-de-modo">Escribe un plan de zona.</Card>
+  <Card title="Problemas comunes" href="/docs/exyliauhccore/problemas-comunes">Qué no se ha verificado en el juego.</Card>
+</Cards>
