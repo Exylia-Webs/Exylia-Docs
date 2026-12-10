@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ogImageFor } from "@/lib/og";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Mdx } from "@/lib/mdx";
 import { Toc } from "@/components/docs/Toc";
@@ -47,6 +48,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function DocPage({ params }: { params: Params }) {
   const resolved = await params;
   const lang = toLang(resolved.lang);
+  setRequestLocale(lang);
   const entry = getPlugin(resolved.plugin);
   const doc = readDoc(resolved.plugin, lang, resolved.slug);
   if (!entry || !doc) notFound();

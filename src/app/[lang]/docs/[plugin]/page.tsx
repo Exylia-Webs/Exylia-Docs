@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ogImageFor } from "@/lib/og";
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { MobileNav } from "@/components/docs/Sidebar";
 import { PluginOverview } from "@/components/docs/PluginOverview";
@@ -33,6 +34,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function PluginIndexPage({ params }: { params: Params }) {
   const resolved = await params;
   const lang = toLang(resolved.lang);
+  setRequestLocale(lang);
   const entry = getPlugin(resolved.plugin);
   if (!entry) notFound();
 

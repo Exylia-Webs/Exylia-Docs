@@ -1,3 +1,4 @@
+import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Nav } from "@/components/Nav";
 import { ScrollProgress } from "@exylia-webs/ui/site";
@@ -21,6 +22,7 @@ export default async function DocsLayout({
 }) {
   const resolved = await params;
   const lang = toLang(resolved.lang);
+  setRequestLocale(lang);
   const entry = getPlugin(resolved.plugin);
   if (!entry || entry.nav.length === 0) notFound();
 

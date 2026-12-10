@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
 import { AppHueStyle, CookieConsent } from "@exylia-webs/ui";
 import { uiMessages } from "@exylia-webs/ui/messages";
 import { ogImageFor } from "@/lib/og";
@@ -39,6 +40,7 @@ export default async function LangLayout({
 }) {
   const { lang } = await params;
   if (!LANGS.includes(lang as Lang)) notFound();
+  setRequestLocale(lang);
 
   return (
     <NextIntlClientProvider locale={lang} messages={{ ui: uiMessages[lang as Lang] }} timeZone="UTC">
