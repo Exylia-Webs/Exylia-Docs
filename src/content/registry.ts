@@ -2207,6 +2207,45 @@ const TYCOON_NAV: NavGroup[] = [
   },
 ];
 
+const STORE_NAV: NavGroup[] = [
+  {
+    label: { en: "Getting started", es: "Empezar" },
+    pages: [
+      page("introduction", "introduction", "introduccion"),
+      page("installation", "installation", "instalacion"),
+      page("first-steps", "first-steps", "primeros-pasos"),
+    ],
+  },
+  {
+    label: { en: "Guides", es: "Guías" },
+    pages: [
+      page("gateways", "gateways", "pasarelas"),
+      page("delivery", "delivery", "entregas"),
+      page("refunds", "refunds", "reembolsos"),
+      page("community", "community", "comunidad"),
+      page("places", "places", "lugares"),
+      page("compliance", "compliance", "cumplimiento"),
+      page("imports", "imports", "importar"),
+    ],
+  },
+  {
+    label: { en: "Reference", es: "Referencia" },
+    pages: [
+      page("commands", "commands", "comandos"),
+      page("permissions", "permissions", "permisos"),
+      page("placeholders", "placeholders", "placeholders"),
+      page("configuration", "configuration", "configuracion"),
+    ],
+  },
+  {
+    label: { en: "Help", es: "Ayuda" },
+    pages: [
+      page("troubleshooting", "troubleshooting", "problemas-comunes"),
+      page("faq", "faq", "faq"),
+    ],
+  },
+];
+
 const UHC_NAV: NavGroup[] = [
   {
     label: { en: "Getting started", es: "Empezar" },
@@ -3112,6 +3151,27 @@ export const plugins: Plugin[] = [
       { en: "Folia", es: "Folia" },
     ],
     nav: TYCOON_NAV,
+  },
+  {
+    id: "exyliastore",
+    name: "ExyliaStore",
+    tagline: { en: "An in-game store over Tebex, PayNow, CraftingStore or your own currency", es: "Una tienda dentro del juego sobre Tebex, PayNow, CraftingStore o tu propia moneda" },
+    summary: {
+      en: "One store screen with live previews, carts and gifts. Every paid order is delivered exactly once across a whole network, even if a server crashes mid-delivery, and refunds and chargebacks take back what they gave. Community goals, sales, supporter boards, statues and Discord posts, compliance hints for Mojang's commercial guidelines, and imports of your gateway key. Works with Tebex, PayNow, CraftingStore or a server currency. Built on ExyliaLib.",
+      es: "Una pantalla de tienda con vistas previas en vivo, carritos y regalos. Cada pedido pagado se entrega exactamente una vez en toda una red, incluso si un servidor se cae a mitad de entrega, y los reembolsos y contracargos recuperan lo entregado. Metas de la comunidad, rebajas, tablas de colaboradores, estatuas y avisos de Discord, avisos de cumplimiento de las normas comerciales de Mojang e importación de la clave de tu pasarela. Funciona con Tebex, PayNow, CraftingStore o una moneda del servidor. Construido sobre ExyliaLib.",
+    },
+    version: "1.0.0",
+    status: "soon",
+    category: { en: "Utility", es: "Utilidad" },
+    minecraft: "1.21.1+ · Folia 1.21.4+",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/store/ExyliaStoreBanner.webp",
+    tags: [
+      { en: "Store", es: "Tienda" },
+      { en: "Tebex", es: "Tebex" },
+      { en: "PayNow", es: "PayNow" },
+      { en: "Folia", es: "Folia" },
+    ],
+    nav: STORE_NAV,
   },
   {
     id: "exyliauhccore",
