@@ -2246,6 +2246,50 @@ const STORE_NAV: NavGroup[] = [
   },
 ];
 
+const GENS_NAV: NavGroup[] = [
+  {
+    label: { en: "Getting started", es: "Empezar" },
+    pages: [
+      page("introduction", "introduction", "introduccion"),
+      page("installation", "installation", "instalacion"),
+      page("first-steps", "first-steps", "primeros-pasos"),
+    ],
+  },
+  {
+    label: { en: "Guides", es: "Guías" },
+    pages: [
+      page("tiers", "tiers", "niveles"),
+      page("world-modes", "world-modes", "modos-de-mundo"),
+      page("resonance", "resonance", "resonancia"),
+      page("overdrive", "overdrive", "overdrive"),
+      page("events", "events", "eventos"),
+      page("progression", "progression", "progresion"),
+      page("social", "social", "social"),
+      page("warzone", "warzone", "zona-de-guerra"),
+      page("network", "network", "red"),
+      page("integrations", "integrations", "integraciones"),
+      page("imports", "imports", "importar"),
+      page("admin-panel", "admin-panel", "panel-admin"),
+    ],
+  },
+  {
+    label: { en: "Reference", es: "Referencia" },
+    pages: [
+      page("commands", "commands", "comandos"),
+      page("permissions", "permissions", "permisos"),
+      page("placeholders", "placeholders", "placeholders"),
+      page("configuration", "configuration", "configuracion"),
+    ],
+  },
+  {
+    label: { en: "Help", es: "Ayuda" },
+    pages: [
+      page("troubleshooting", "troubleshooting", "problemas-comunes"),
+      page("faq", "faq", "faq"),
+    ],
+  },
+];
+
 const UHC_NAV: NavGroup[] = [
   {
     label: { en: "Getting started", es: "Empezar" },
@@ -3172,6 +3216,27 @@ export const plugins: Plugin[] = [
       { en: "Folia", es: "Folia" },
     ],
     nav: STORE_NAV,
+  },
+  {
+    id: "exyliagenscore",
+    name: "ExyliaGensCore",
+    tagline: { en: "A gens game mode with plots, resonance chains and prestige", es: "Un modo de juego de gens con parcelas, cadenas de resonancia y prestigio" },
+    summary: {
+      en: "Players place generators on their own plot, sell what they make from a collector, and climb 30 tiers in five bands. Chains of neighbouring generators resonate, a touch of other bands makes fusion items, and Overdrive trades heat for output. Events, a demand board and meteors, prestige and ascension, token upgrades, away earnings, co-op, visits, tops and a contested warzone. Plots, islands or anywhere, network groups, imports from KGenerators, NextGens, AxGens and GensPlus, an admin hub and web editors. Built on ExyliaLib.",
+      es: "Los jugadores colocan generadores en su propia parcela, venden lo que producen desde un recolector y suben 30 niveles en cinco bandas. Las cadenas de generadores vecinos resuenan, tocar otras bandas crea objetos de fusión y Overdrive cambia calor por producción. Eventos, un tablón de demanda y meteoritos, prestigio y ascensión, mejoras con tokens, ganancias por ausencia, cooperación, visitas, tops y una zona de guerra disputada. Parcelas, islas o en cualquier sitio, grupos de red, importación desde KGenerators, NextGens, AxGens y GensPlus, un panel de admin y editores web. Construido sobre ExyliaLib.",
+    },
+    version: "1.0.0",
+    status: "soon",
+    category: { en: "Gamemode", es: "Modo de juego" },
+    minecraft: "1.21.1+ · Folia 1.21.4+",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/gens/ExyliaGensCoreBanner.webp",
+    tags: [
+      { en: "Gens", es: "Gens" },
+      { en: "Plots", es: "Parcelas" },
+      { en: "Prestige", es: "Prestigio" },
+      { en: "Folia", es: "Folia" },
+    ],
+    nav: GENS_NAV,
   },
   {
     id: "exyliauhccore",
