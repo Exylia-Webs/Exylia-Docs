@@ -1,0 +1,71 @@
+---
+title: "Network"
+description: "Run ExyliaManhuntCore on several servers: lobbies that send players to game servers, and templates shared through a folder."
+questions:
+  - "Can I run ExyliaManhuntCore on a network with a lobby?"
+  - "How does a lobby send players to a hunt?"
+  - "Can one server only make world templates for the others?"
+  - "What do I need to set up a network?"
+  - "Do stats work across servers?"
+updated: "1.0.0"
+---
+
+One server is enough. For a bigger network, each server can be a lobby, a game server or both, and a lobby sends players to the server where a hunt is forming.
+
+<Callout type="warning" title="Not verified on a proxy">
+The network mode is documented from its source. Test it on a staging network before you rely on it.
+</Callout>
+
+## The roles
+
+| Role | Where | What it does |
+|---|---|---|
+| `game` | `network.yml` | Runs hunts. On by default. |
+| `lobby` | `network.yml` | Sends players who queue to a game server, their party with them. Off by default. |
+| `worlds.factory` | `config.yml` | Makes world templates in the background. On by default. |
+
+A server with the default files does everything. A lobby that is also a game server keeps players here when it is the best choice.
+
+## What you need
+
+- The same Redis on every server, set in each server's `database.yml` (see [Database setup](/docs/exylialib/database-setup)).
+- ExyliaProxyUtils on the proxy, with each proxy server's name equal to that server's `server-id`.
+- Without these, everything stays on the server the player is on.
+
+## Set it up
+
+<Steps>
+  <Step title="The lobby">
+    In `network.yml` set `lobby: true`, and `game: false` if it should only send players away. Turn the factory off in `config.yml` (`worlds.factory: false`) on a lobby that makes no templates.
+  </Step>
+  <Step title="The game servers">
+    Leave `game: true`. Keep `return-home: true` so players go back to the lobby that sent them when their hunt ends or they leave the queue.
+  </Step>
+  <Step title="Share the templates (optional)">
+    Mount one folder on every server and set `worlds.shared-folder` to it. On the servers that should make templates, set `worlds.produce-shared: true`. Then a server with the factory off still plays on shared templates. This is the way to run hunts on Folia, where the factory needs the Worlds plugin.
+  </Step>
+</Steps>
+
+## How a player is routed
+
+When a player queues on a lobby, it picks the game server where a queue for that mode is forming, or else the least busy one, and asks it whether it takes the group. On a yes, every member of the party is moved through the proxy. The game server waits for them for `arrival-wait` (30 seconds) and queues them with the role they chose. If no game server is available, or the one asked does not answer within 5 seconds, the player is told.
+
+The mode screen shows the players of each mode across the whole network.
+
+## Settings
+
+| Key (`network.yml`) | Default | What it does |
+|---|---|---|
+| `lobby` | `false` | This server is a lobby. |
+| `game` | `true` | This server runs hunts. |
+| `return-home` | `true` | Players a lobby sent here go back to it when their hunt ends or they leave the queue. |
+| `arrival-wait` | `30s` | How long a game server waits for players on their way from a lobby. |
+
+## Stats across servers
+
+Stats, records and ratings are shared by the servers that use the same database and the same `stats-group`. See [Stats, ratings and rewards](/docs/exyliamanhuntcore/stats-and-rewards).
+
+<Cards>
+  <Card title="Installation" href="/docs/exyliamanhuntcore/installation">What each server needs.</Card>
+  <Card title="Configuration" href="/docs/exyliamanhuntcore/configuration">`worlds.shared-folder` and the rest.</Card>
+</Cards>

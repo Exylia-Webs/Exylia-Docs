@@ -2290,6 +2290,42 @@ const GENS_NAV: NavGroup[] = [
   },
 ];
 
+const MANHUNT_NAV: NavGroup[] = [
+  {
+    label: { en: "Getting started", es: "Empezar" },
+    pages: [
+      page("introduction", "introduction", "introduccion"),
+      page("installation", "installation", "instalacion"),
+    ],
+  },
+  {
+    label: { en: "Gameplay", es: "Jugabilidad" },
+    pages: [
+      page("how-hunts-work", "how-hunts-work", "como-es-una-caceria"),
+      page("modes", "modes", "modos"),
+      page("twists", "twists", "giros"),
+      page("stats-and-rewards", "stats-and-rewards", "estadisticas-y-recompensas"),
+      page("spectating-and-highlights", "spectating-and-highlights", "espectador-y-momentos"),
+    ],
+  },
+  {
+    label: { en: "Admin", es: "Administración" },
+    pages: [
+      page("network", "network", "red"),
+      page("importing", "importing", "importar"),
+    ],
+  },
+  {
+    label: { en: "Reference", es: "Referencia" },
+    pages: [
+      page("commands", "commands", "comandos"),
+      page("permissions", "permissions", "permisos"),
+      page("placeholders", "placeholders", "placeholders"),
+      page("configuration", "configuration", "configuracion"),
+    ],
+  },
+];
+
 const UHC_NAV: NavGroup[] = [
   {
     label: { en: "Getting started", es: "Empezar" },
@@ -3258,6 +3294,27 @@ export const plugins: Plugin[] = [
       { en: "Folia", es: "Folia" },
     ],
     nav: UHC_NAV,
+  },
+  {
+    id: "exyliamanhuntcore",
+    name: "ExyliaManhuntCore",
+    tagline: { en: "Automatic Manhunt on a fresh world for every hunt", es: "Manhunt automático en un mundo nuevo para cada cacería" },
+    summary: {
+      en: "Players queue and hunts form, run and end by themselves, several at once on one server, each in its own Overworld, Nether and End made ahead of time and deleted afterwards. Five rule sets (Classic, Team Hunt, Assassin, Infection and Survival Hunt) with a head start, a compass that works across dimensions, 24 twists voted in a pavilion, reconnecting bodies, speedrun splits, spectating with an automatic camera and replayable highlights. Ratings, seasons, leaderboards and rewards, private hunts for parties, lobby and game servers, and imports from Manhunt+, Manhunt and GenManHunt. Built on ExyliaLib.",
+      es: "Los jugadores entran en la cola y las cacerías se forman, se juegan y terminan solas, varias a la vez en un servidor, cada una en su propio Overworld, Nether y End hechos de antemano y borrados después. Cinco conjuntos de reglas (Classic, Team Hunt, Assassin, Infection y Survival Hunt) con ventaja, una brújula que funciona entre dimensiones, 24 giros votados en un pabellón, cuerpos que esperan a quien se reconecta, splits de speedrun, espectador con cámara automática y momentos destacados que se pueden repetir. Valoraciones, temporadas, rankings y recompensas, cacerías privadas para grupos, servidores lobby y de juego, e importación desde Manhunt+, Manhunt y GenManHunt. Construido sobre ExyliaLib.",
+    },
+    version: "1.0.0",
+    status: "soon",
+    category: { en: "Gamemode", es: "Modo de juego" },
+    minecraft: "1.21.1+ · Folia 1.21.4+",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/manhunt/ExyliaManhuntCoreBanner.webp",
+    tags: [
+      { en: "Manhunt", es: "Manhunt" },
+      { en: "Automatic", es: "Automático" },
+      { en: "Ranked", es: "Ranked" },
+      { en: "Folia", es: "Folia" },
+    ],
+    nav: MANHUNT_NAV,
   },
   {
     id: "exyliaenchants",
