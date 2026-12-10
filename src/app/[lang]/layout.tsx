@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { AppHueStyle, CookieConsent } from "@exylia-webs/ui";
+import { pickMessages } from "@exylia-webs/ui/i18n";
 import { uiMessages } from "@exylia-webs/ui/messages";
 import { ogImageFor } from "@/lib/og";
 import { notFound } from "next/navigation";
 import { DEFAULT_LANG, LANGS, SITE, toLang, type Lang } from "@/content/registry";
 import { HtmlLang } from "@/components/HtmlLang";
+
+/** The `ui` strings the public pages' client components read (language menu, theme, search, copy buttons, toasts, states); the rest of the catalogue stays out of the HTML. */
+const CLIENT_UI = ["language", "rail", "theme", "inputs", "copy", "display", "announcement", "toast", "emptyState", "errorState", "routeError", "notFound", "footer"] as const;
 
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
@@ -43,7 +47,7 @@ export default async function LangLayout({
   setRequestLocale(lang);
 
   return (
-    <NextIntlClientProvider locale={lang} messages={{ ui: uiMessages[lang as Lang] }} timeZone="UTC">
+    <NextIntlClientProvider locale={lang} messages={{ ui: pickMessages(uiMessages[lang as Lang], CLIENT_UI) }} timeZone="UTC">
       <AppHueStyle product="docs" />
       <HtmlLang lang={lang as Lang} />
       {children}
