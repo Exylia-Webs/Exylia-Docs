@@ -196,10 +196,11 @@ test("the old JSON count is imported once, only for this month, never over a row
 
 // --- Request checks ----------------------------------------------------------------------------------
 
-test("the client address is the proxy's hop, Cloudflare's header only from Cloudflare", () => {
+test("the client address is cf-connecting-ip, else the proxy's hop", () => {
   assert.equal(clientIp(new Headers({ "x-forwarded-for": "6.6.6.6, 9.9.9.9" })), "9.9.9.9");
-  assert.equal(clientIp(new Headers({ "x-forwarded-for": "9.9.9.9", "cf-connecting-ip": "6.6.6.6" })), "9.9.9.9");
+  assert.equal(clientIp(new Headers({ "x-forwarded-for": "9.9.9.9", "cf-connecting-ip": "6.6.6.6" })), "6.6.6.6");
   assert.equal(clientIp(new Headers({ "x-forwarded-for": "162.158.1.1", "cf-connecting-ip": "8.8.4.4" })), "8.8.4.4");
+  assert.equal(clientIp(new Headers({ "x-forwarded-for": "9.9.9.9", "cf-connecting-ip": "nope" })), "9.9.9.9");
   assert.equal(clientIp(new Headers({ "x-forwarded-for": "not-an-ip" })), "unknown");
   assert.equal(clientIp(new Headers()), "unknown");
 });

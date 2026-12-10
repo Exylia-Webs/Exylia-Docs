@@ -36,10 +36,13 @@ const quotaHit = () => recordQuotaHit(prisma).catch((error: unknown) => console.
 type ErrorCode = "off" | "origin" | "json" | "rate" | "challenge" | "too_large" | "bad_request" | "quota";
 const fail = (status: number, error: ErrorCode, headers?: Record<string, string>) => Response.json({ error }, { status, headers: { "cache-control": "no-store", ...headers } });
 
+/** The status is the same for every visitor: browsers and the edge may keep it for a few minutes (POST still answers 404 when off). */
+const STATUS_CACHE = "public, max-age=300, s-maxage=300";
+
 export async function GET() {
   const config = await aiConfig();
-  if (!config) return fail(404, "off");
-  return Response.json({ enabled: true, turnstileSiteKey: config.turnstile?.siteKey ?? null }, { headers: { "cache-control": "no-store" } });
+  if (!config) return fail(404, "off", { "cache-control": STATUS_CACHE });
+  return Response.json({ enabled: true, turnstileSiteKey: config.turnstile?.siteKey ?? null }, { headers: { "cache-control": STATUS_CACHE } });
 }
 
 export async function POST(request: Request) {

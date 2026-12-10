@@ -13,7 +13,7 @@ type Status = { enabled: true; turnstileSiteKey: string | null };
 let status: Promise<Status | null> | undefined;
 
 function loadStatus(): Promise<Status | null> {
-  status ??= fetch("/api/assistant/", { cache: "no-store" })
+  status ??= fetch("/api/assistant/")
     .then((response) => (response.ok ? (response.json() as Promise<Status>) : null))
     .catch(() => null);
   return status;
