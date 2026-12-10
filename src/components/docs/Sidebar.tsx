@@ -32,7 +32,7 @@ function PluginSwitcher({ current, lang }: { current: Plugin; lang: Lang }) {
         onClick={() => setOpen((o) => !o)}
         className="group flex w-full items-center gap-3 rounded-lg border border-line bg-hover p-2 text-left transition-colors hover:border-line-2 hover:bg-hover"
       >
-        <PluginBanner plugin={current} rounded="rounded-md" className="h-9 w-[72px] shrink-0" />
+        <PluginBanner plugin={current} rounded="rounded-md" className="h-9 w-[72px] shrink-0" sizes="144px" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-display text-ui-sm font-medium text-ink">
             {current.name}
@@ -72,6 +72,7 @@ function PluginSwitcher({ current, lang }: { current: Plugin; lang: Lang }) {
                       <PluginBanner
                         plugin={p}
                         rounded="rounded"
+                        sizes="144px"
                         className={`h-8 w-[64px] shrink-0 transition-opacity ${ready ? "" : "opacity-40"}`}
                       />
                       <span className="min-w-0 flex-1">

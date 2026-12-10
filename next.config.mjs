@@ -4,7 +4,16 @@ import createNextIntlPlugin from "next-intl/plugin";
 const nextConfig = {
   // Served by `next start` (the assistant's API route, the admin panel); every docs page is still
   // prerendered at build time.
-  images: { unoptimized: true },
+  // Plugin banners are 2400x1200 originals in the S3 bucket: the optimizer sends the width a slot needs.
+  images: {
+    remotePatterns: [{ protocol: "https", hostname: "s3.exylia.net", pathname: "/exylia-plugins/public/**" }],
+    formats: ["image/webp"],
+    minimumCacheTTL: 31536000,
+    // The banners are rendered at 72-1100 px; nothing else goes through the optimizer.
+    deviceSizes: [640, 1080, 1200],
+    imageSizes: [144, 256, 380, 760],
+    qualities: [40, 70],
+  },
   // Coolify's Traefik already gzips every response; compressing in Node too only burns the event loop.
   compress: false,
   trailingSlash: true,

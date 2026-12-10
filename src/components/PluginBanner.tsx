@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import type { Plugin } from "@/content/registry";
 
@@ -16,11 +17,14 @@ export function PluginBanner({
   className = "",
   rounded = "rounded-lg",
   priority = false,
+  sizes = "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw",
 }: {
   plugin: Plugin;
   className?: string;
   rounded?: string;
   priority?: boolean;
+  /** Rendered width, so the optimizer sends a variant near it, not the 2400 px original. */
+  sizes?: string;
 }) {
   const [failed, setFailed] = useState(false);
   const monogram = plugin.name.replace("Exylia", "").slice(0, 2).toUpperCase();
@@ -37,13 +41,15 @@ export function PluginBanner({
           </span>
         </span>
       ) : (
-        <img
+        <Image
           src={plugin.banner}
           alt=""
-          loading={priority ? "eager" : "lazy"}
-          decoding="async"
+          fill
+          sizes={sizes}
+          quality={70}
+          priority={priority}
           onError={() => setFailed(true)}
-          className="absolute inset-0 h-full w-full object-cover"
+          className="object-cover"
         />
       )}
     </span>
