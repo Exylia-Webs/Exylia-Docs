@@ -4,7 +4,7 @@ import { dict } from "@/content/dictionary";
 import { getPlugin, toLang } from "@/content/registry";
 import { aiConfig, aiSend } from "@/lib/assistant/ai";
 import { docsKnowledge, docsTools } from "@/lib/assistant/docs-tools";
-import { PASS_COOKIE, PASS_SECONDS, RateLimiter, allow, chargeTokens, clientIp, importUsageFile, issuePass, readCapped, recordQuotaHit, sameOrigin, usedTokens, validPass, verifyTurnstile } from "@/lib/assistant/guard";
+import { PASS_COOKIE, PASS_SECONDS, RateLimiter, allow, chargeTokens, clientIp, dailyCap, importUsageFile, issuePass, readCapped, recordQuotaHit, sameOrigin, usedToday, usedTokens, validPass, verifyTurnstile } from "@/lib/assistant/guard";
 import { prisma } from "@/lib/db";
 
 /**
@@ -31,9 +31,14 @@ async function spent(): Promise<number> {
   await imported;
   return usedTokens(prisma);
 }
+/** True once today's global cap is spent (the monthly cap is checked separately). */
+async function dayFull(monthly: number): Promise<boolean> {
+  const cap = dailyCap(monthly);
+  return cap > 0 && (await usedToday(prisma)) >= cap;
+}
 const quotaHit = () => recordQuotaHit(prisma).catch((error: unknown) => console.error("assistant quota hit not recorded", error));
 
-type ErrorCode = "off" | "origin" | "json" | "rate" | "challenge" | "too_large" | "bad_request" | "quota";
+type ErrorCode = "off" | "origin" | "json" | "rate" | "challenge" | "too_large" | "bad_request" | "quota" | "daily";
 const fail = (status: number, error: ErrorCode, headers?: Record<string, string>) => Response.json({ error }, { status, headers: { "cache-control": "no-store", ...headers } });
 
 /** The status is the same for every visitor: browsers and the edge may keep it for a few minutes (POST still answers 404 when off). */
@@ -76,6 +81,10 @@ export async function POST(request: Request) {
     await quotaHit();
     return fail(429, "quota");
   }
+  if (await dayFull(config.monthlyTokens)) {
+    await quotaHit();
+    return fail(429, "daily");
+  }
 
   const url = new URL(request.url);
   const lang = toLang(url.searchParams.get("lang") ?? undefined);
@@ -98,12 +107,16 @@ export async function POST(request: Request) {
         await quotaHit();
         throw new Error(text.quota[lang]);
       }
+      if (await dayFull(config.monthlyTokens)) {
+        await quotaHit();
+        throw new Error(text.daily[lang]);
+      }
     },
     onUsage: (used) => {
       charges.push(chargeTokens(prisma, used.inputTokens + used.outputTokens).catch((error: unknown) => console.error("assistant usage not charged", error)));
     },
   });
-  const response = assistantStream(publicErrors(events, { quota: text.quota[lang], steps: text.steps[lang], failed: text.failed[lang] }));
+  const response = assistantStream(publicErrors(events, { quota: text.quota[lang], daily: text.daily[lang], steps: text.steps[lang], failed: text.failed[lang] }));
   if (pass) response.headers.append("set-cookie", `${PASS_COOKIE}=${pass}; Path=/api/assistant; Max-Age=${PASS_SECONDS}; HttpOnly; SameSite=Strict${url.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https" ? "; Secure" : ""}`);
   return response;
 }
@@ -112,13 +125,13 @@ export async function POST(request: Request) {
  * The run's events with every error made safe to show: the provider's text (statuses, its own
  * messages) goes to the log, the visitor reads one of ours.
  */
-async function* publicErrors(events: AsyncGenerator<AssistantEvent>, messages: { quota: string; steps: string; failed: string }): AsyncGenerator<AssistantEvent> {
+async function* publicErrors(events: AsyncGenerator<AssistantEvent>, messages: { quota: string; daily: string; steps: string; failed: string }): AsyncGenerator<AssistantEvent> {
   for await (const event of events) {
     if (event.type !== "error") {
       yield event;
       continue;
     }
-    if (event.message === messages.quota) yield event;
+    if (event.message === messages.quota || event.message === messages.daily) yield event;
     else if (event.message.startsWith("The assistant took too many steps")) yield { type: "error", message: messages.steps };
     else {
       console.error(`assistant: ${event.message}`);

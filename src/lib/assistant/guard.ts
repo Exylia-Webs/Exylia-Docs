@@ -122,6 +122,18 @@ export type UsageDb = {
   $executeRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<number>;
 };
 
+/** Tokens every visitor together may spend in a UTC day: `AI_DAILY_TOKENS`, else the monthly cap / 30 (0 monthly = no cap, as before). */
+export function dailyCap(monthly: number, env: Record<string, string | undefined> = process.env): number {
+  const set = Number(env.AI_DAILY_TOKENS);
+  return Number.isFinite(set) && set > 0 ? Math.floor(set) : Math.ceil(monthly / 30);
+}
+
+/** Tokens every visitor together has spent today (UTC). */
+export async function usedToday(db: UsageDb, now = new Date()): Promise<number> {
+  const rows = await db.$queryRaw<{ tokens: bigint | number }[]>`SELECT "tokens" FROM "AssistantUsageDay" WHERE "day" = ${dayOf(now)}::date`;
+  return Number(rows[0]?.tokens ?? 0);
+}
+
 /** Tokens every visitor together has spent in `month`. */
 export async function usedTokens(db: UsageDb, month = monthOf()): Promise<number> {
   const rows = await db.$queryRaw<{ tokens: bigint | number }[]>`SELECT "tokens" FROM "AssistantUsage" WHERE "month" = ${month}`;

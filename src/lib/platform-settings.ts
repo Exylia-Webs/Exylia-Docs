@@ -112,7 +112,7 @@ export type AiConfig = {
   timeoutMs: number;
   /** Tokens (in and out) every visitor together may spend a calendar month (UTC). */
   monthlyTokens: number;
-  /** Cloudflare Turnstile: switched on and both keys set. */
+  /** Cloudflare Turnstile: always on while both keys are set (null only when they are not configured). */
   turnstile: TurnstileKeys | null;
 };
 
@@ -123,6 +123,6 @@ export function aiConfigFrom(ai: AiSettings, apiKey: string, turnstile: Turnstil
     model: { provider: ai.provider, model: ai.model, apiKey, baseUrl: ai.baseUrl, maxTokens: ai.maxTokens },
     timeoutMs: ai.timeoutSeconds * 1000,
     monthlyTokens: ai.monthlyTokens,
-    turnstile: ai.turnstile ? turnstile : null,
+    turnstile, // mandatory while the assistant is on; the old panel switch no longer turns it off
   };
 }

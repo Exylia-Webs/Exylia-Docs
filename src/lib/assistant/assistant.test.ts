@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { type AiConfig, aiSend, redactError } from "./ai";
 import { docsTools, findPlugin, parsePageUrl, readPage, searchDocs, toPlainText } from "./docs-tools";
-import { RateLimiter, type UsageDb, allow, chargeTokens, clientIp, importUsageFile, issuePass, sameOrigin, usedTokens, validPass } from "./guard";
+import { RateLimiter, type UsageDb, allow, chargeTokens, clientIp, dailyCap, importUsageFile, issuePass, sameOrigin, usedTokens, validPass } from "./guard";
 
 // --- search_docs -----------------------------------------------------------------------------------
 
@@ -240,4 +240,10 @@ test("busy providers are retried, errors keep the status and lose the key", asyn
   const leaky = (async () => Response.json({ error: { message: "bad key sk-secretsecretsecret" } }, { status: 401 })) as unknown as typeof fetch;
   await assert.rejects(aiSend(config, leaky)({ url: "https://x", headers: {}, body: {} }), (error: Error) => error.message.startsWith("401 ") && !error.message.includes("secretsecret"));
   assert.equal(redactError("Bearer abc.def key sk-abcdefghijkl", []), "Bearer [redacted] key [redacted]");
+});
+
+test("daily cap: env wins, else monthly / 30, 0 stays off", () => {
+  assert.equal(dailyCap(3_000_000, {}), 100_000);
+  assert.equal(dailyCap(3_000_000, { AI_DAILY_TOKENS: "5000" }), 5000);
+  assert.equal(dailyCap(0, { AI_DAILY_TOKENS: "junk" }), 0);
 });

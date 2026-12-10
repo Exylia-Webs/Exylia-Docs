@@ -132,7 +132,7 @@ export default function DocsAssistant({ lang, plugin, pluginName, turnstileSiteK
     if (response.status === 403 && turnstileSiteKey && (await response.clone().json().catch(() => null))?.error === "challenge") response = await send(await turnstile.get(true));
     if (response.ok) return response;
     const code = ((await response.json().catch(() => null)) as { error?: string } | null)?.error;
-    return refusal(code === "rate" ? t.rate[lang] : code === "quota" ? t.quota[lang] : code === "challenge" ? t.challenge[lang] : t.failed[lang]);
+    return refusal(code === "rate" ? t.rate[lang] : code === "quota" ? t.quota[lang] : code === "daily" ? t.daily[lang] : code === "challenge" ? t.challenge[lang] : t.failed[lang]);
   };
 
   const suggestions = pluginName ? t.forPlugin[lang].map((s) => s.replace("{plugin}", pluginName)) : [...t.general[lang]];

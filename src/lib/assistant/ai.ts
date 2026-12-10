@@ -5,6 +5,7 @@ import { type AiConfig, aiConfigFrom, turnstileKeys } from "@/lib/platform-setti
 export type { AiConfig };
 
 let warned = false;
+let warnedNoKeys = false;
 
 /**
  * The platform AI the docs assistant runs on: the `ai` section of the platform settings
@@ -19,6 +20,10 @@ export async function aiConfig(): Promise<AiConfig | null> {
     if (!warned) console.error(`AI assistant off: ${error}`);
     warned = true;
     return null;
+  }
+  if (!keys && !warnedNoKeys) {
+    warnedNoKeys = true;
+    console.warn("AI assistant runs WITHOUT Turnstile: set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY to protect the public endpoint");
   }
   return aiConfigFrom(ai, openSecret(ai.apiKey), keys);
 }

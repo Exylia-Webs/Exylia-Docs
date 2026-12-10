@@ -70,7 +70,7 @@ test("Turnstile: both keys or neither, and only while switched on", () => {
   assert.match(turnstileKeys({ TURNSTILE_SITE_KEY: "only-one" }).error ?? "", /both or neither/);
   const keys = { siteKey: "s", secretKey: "t" };
   const ai = platformSchema.parse({ ai: { enabled: true, model: "m", turnstile: false } }).ai;
-  assert.equal(aiConfigFrom(ai, "k", keys)?.turnstile, null, "switched off in the panel");
+  assert.deepEqual(aiConfigFrom(ai, "k", keys)?.turnstile, keys, "mandatory even if the old panel switch is off");
   assert.deepEqual(aiConfigFrom({ ...ai, turnstile: true }, "k", keys)?.turnstile, keys);
   assert.equal(aiConfigFrom({ ...ai, turnstile: true }, "k", null)?.turnstile, null, "no keys, nothing to run");
 });

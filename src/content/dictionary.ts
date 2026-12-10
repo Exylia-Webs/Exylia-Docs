@@ -319,6 +319,10 @@ export const dict = {
       en: "The assistant has reached its limit for this month. The docs and the Discord are still here.",
       es: "El asistente ha alcanzado su límite de este mes. La documentación y el Discord siguen aquí.",
     },
+    daily: {
+      en: "The assistant has reached its limit for today. Come back tomorrow; the docs and the Discord are still here.",
+      es: "El asistente ha alcanzado su límite de hoy. Vuelve mañana; la documentación y el Discord siguen aquí.",
+    },
     steps: {
       en: "That took too many steps. Ask again, a little more precisely.",
       es: "Ha necesitado demasiados pasos. Vuelve a preguntar con algo más de detalle.",
