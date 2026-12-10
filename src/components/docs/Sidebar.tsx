@@ -3,7 +3,8 @@
 import { AnimatePresence, m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { ownWheel } from "@exylia-webs/ui";
 import type { NavSection } from "@/lib/docs";
 import { groupByCategory, type Lang, type Plugin } from "@/content/registry";
 import { dict } from "@/content/dictionary";
@@ -194,35 +195,8 @@ export function Sidebar({
   sections: NavSection[];
   lang: Lang;
 }) {
-  const rail = useRef<HTMLElement>(null);
-
-  // Firefox keeps a wheel gesture on whatever it was scrolling (the page) for ~1.5 s,
-  // even with the pointer over the rail. The event still targets the rail, so scroll it here.
-  useEffect(() => {
-    const el = rail.current;
-    if (!el) return;
-    let target = el.scrollTop;
-    const onWheel = (e: WheelEvent) => {
-      if (e.ctrlKey || e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      const max = el.scrollHeight - el.clientHeight;
-      const dy = e.deltaY * (e.deltaMode === 1 ? 19 : e.deltaMode === 2 ? el.clientHeight : 1);
-      if ((dy < 0 && el.scrollTop <= 0) || (dy > 0 && el.scrollTop >= max - 1)) return; // let the page take it
-      e.preventDefault();
-      if (Math.abs(target - el.scrollTop) > el.clientHeight) target = el.scrollTop;
-      target = Math.min(max, Math.max(0, target + dy));
-      el.scrollTo({ top: target, behavior: e.deltaMode === 0 ? "instant" : "smooth" });
-    };
-    const resync = () => (target = el.scrollTop);
-    el.addEventListener("wheel", onWheel, { passive: false });
-    el.addEventListener("scrollend", resync);
-    return () => {
-      el.removeEventListener("wheel", onWheel);
-      el.removeEventListener("scrollend", resync);
-    };
-  }, []);
-
   return (
-    <aside ref={rail} className="sticky top-[124px] hidden max-h-[calc(100vh-9.75rem)] w-[248px] shrink-0 overflow-y-auto scroll-thin pb-16 pr-4 lg:block">
+    <aside ref={ownWheel} className="sticky top-[124px] hidden max-h-[calc(100vh-9.75rem)] w-[248px] shrink-0 overflow-y-auto scroll-thin pb-16 pr-4 lg:block">
       <PluginSwitcher current={plugin} lang={lang} />
       <div className="mt-8">
         <NavTree sections={sections} lang={lang} />

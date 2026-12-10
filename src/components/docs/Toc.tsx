@@ -2,6 +2,7 @@
 
 import { m, useMotionValue, useSpring } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
 import { useEffect, useState } from "react";
+import { ownWheel } from "@exylia-webs/ui";
 import type { Heading } from "@/lib/docs";
 import { dict } from "@/content/dictionary";
 import type { Lang } from "@/content/registry";
@@ -57,7 +58,7 @@ export function Toc({ headings, minutes, lang }: { headings: Heading[]; minutes:
   const t = dict.docs;
 
   return (
-    <aside className="sticky top-[124px] hidden max-h-[calc(100vh-9.75rem)] w-[220px] shrink-0 overflow-y-auto scroll-thin pb-16 xl:block 2xl:w-[260px]">
+    <aside ref={ownWheel} className="sticky top-[124px] hidden max-h-[calc(100vh-9.75rem)] w-[220px] shrink-0 overflow-y-auto scroll-thin pb-16 xl:block 2xl:w-[260px]">
       <p className="eyebrow mb-4">{t.onThisPage[lang]}</p>
       <div className="relative">
         <span className="absolute bottom-0 left-0 top-0 w-px bg-sunk" />
