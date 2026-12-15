@@ -1,4 +1,5 @@
 import createNextIntlPlugin from "next-intl/plugin";
+import { withExyliaNext } from "@exylia-webs/ui/compat/next/config";
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -56,4 +57,4 @@ const nextConfig = {
 };
 
 // next-intl only serves the admin panel (the design system's strings); the docs never call it.
-export default createNextIntlPlugin("./src/i18n/request.ts")(nextConfig);
+export default withExyliaNext(createNextIntlPlugin("./src/i18n/request.ts")(nextConfig));
