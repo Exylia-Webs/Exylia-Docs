@@ -28,7 +28,7 @@ export default defineConfig({
     // Public pages are prerendered from the registry's list (not crawled); the server keeps only
     // what must stay dynamic (assistant, admin, OG images).
     tanstackStart({
-      router: { codeSplittingOptions: { defaultBehavior: [["loader"], ["component"], ["errorComponent"], ["notFoundComponent"]] } },
+      router: { codeSplittingOptions: { defaultBehavior: [["loader"], ["component"], ["errorComponent"], ["notFoundComponent"], ["pendingComponent"]] } },
       // The preview server renders on one thread, so more requests in flight add no speed; at the default
       // (one per CPU) its event loop stalls past Node's 250 ms happy-eyeballs window on ~2300 pages and a
       // connect fails (ETIMEDOUT on ::1, then refused on 127.0.0.1).
