@@ -1,5 +1,5 @@
 import handler, { createServerEntry } from "@tanstack/react-start/server-entry";
-import { contentSecurityPolicy } from "@/lib/csp";
+import { secureResponse } from "@exylia-webs/ui/start/server";
 
 // Responses rendered on request (admin, 404s, assistant, OG cards, server functions). Prerendered files never
 // reach this: the UI's serve.mjs answers them with the same baseline headers and their own CSP <meta>.
@@ -17,23 +17,15 @@ export default createServerEntry({
   async fetch(request, opts) {
     const response = await handler.fetch(request, opts);
     const { pathname } = new URL(request.url);
-    const headers = new Headers(response.headers);
-    for (const [name, value] of Object.entries(BASELINE)) headers.set(name, value);
-    if (process.env.NODE_ENV === "production") headers.set("Strict-Transport-Security", "max-age=31536000");
+    const headers: Record<string, string> = { ...BASELINE, "Content-Security-Policy": FRAMES };
+    if (process.env.NODE_ENV === "production") headers["Strict-Transport-Security"] = "max-age=31536000";
     if (PRIVATE.test(pathname)) {
-      headers.set("Cache-Control", "private, no-store");
-      headers.set("X-Robots-Tag", "noindex, nofollow");
+      headers["Cache-Control"] = "private, no-store";
+      headers["X-Robots-Tag"] = "noindex, nofollow";
     }
-    if (!headers.get("content-type")?.startsWith("text/html")) {
-      headers.set("Content-Security-Policy", FRAMES);
-      return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
-    }
-    // A page rendered on request (404, admin) revalidates like the prerendered ones.
-    if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-cache");
-    // The whole page is needed to hash its inline scripts. Dev serves Vite's own inline scripts: production only.
-    const html = await response.text();
-    headers.set("Content-Security-Policy", process.env.NODE_ENV === "production" ? `${contentSecurityPolicy(html)}; ${FRAMES}` : FRAMES);
-    headers.delete("content-length");
-    return new Response(html, { status: response.status, statusText: response.statusText, headers });
+    // A page rendered on request (404, admin) revalidates like the prerendered ones. Its CSP replaces the
+    // frames-only one in production (dev serves Vite's own inline scripts).
+    const cached = headers["Cache-Control"] ?? response.headers.get("Cache-Control");
+    return secureResponse(response, { headers, page: cached ? {} : { "Cache-Control": "no-cache" }, replace: { "frame-ancestors": ["'self'"] } });
   },
 });

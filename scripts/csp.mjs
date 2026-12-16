@@ -1,10 +1,10 @@
-// Gives every prerendered page its own Content-Security-Policy <meta> (src/lib/csp.ts, the same policy
+// Gives every prerendered page its own Content-Security-Policy <meta> (Exylia UI's policy, the same one
 // src/server.ts sends with pages rendered on request). frame-ancestors cannot live in a <meta>: the
 // server sends it as a header.
 // Usage: node scripts/csp.mjs dist/client (the build script runs it)
 import { readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { contentSecurityPolicy } from "../src/lib/csp.ts";
+import { contentSecurityPolicy } from "@exylia-webs/ui/start/csp";
 
 const root = process.argv[2];
 if (!root) throw new Error("usage: node scripts/csp.mjs <dir>");
@@ -20,7 +20,7 @@ function* html(dir) {
 let pages = 0;
 for (const file of html(root)) {
   let page = readFileSync(file, "utf8");
-  const meta = `<meta http-equiv="Content-Security-Policy" content="${contentSecurityPolicy(page)}">`;
+  const meta = `<meta http-equiv="Content-Security-Policy" content="${await contentSecurityPolicy(page, { replace: { "frame-ancestors": null } })}">`;
   if (!page.includes("<head>")) throw new Error(`${file}: no <head>`);
   // Right after <head> and its charset: before any script it governs.
   page = page.replace(/<head>(<meta charSet="utf-8"\/>)?/, (open) => `${open}${meta}`);
