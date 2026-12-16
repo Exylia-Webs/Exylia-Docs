@@ -2,7 +2,7 @@
 
 Documentación de los plugins de Exylia. Next.js con todas las páginas prerenderizadas en el build,
 servidas por `next start`, que además atiende el asistente de IA en `/api/assistant/`. PostgreSQL
-(Prisma) guarda el consumo del asistente.
+(Drizzle) guarda el consumo del asistente.
 
 Contenido en `content/<plugin>/<idioma>/*.mdx`, disponible en inglés y español.
 
@@ -25,7 +25,7 @@ docker compose up -d --build   # necesita NPMRC (la línea del token de GitHub P
 
 La imagen escucha en el puerto 80 como usuario `node` (no root), igual que el nginx de antes, y el
 compose lo publica en el 3010. Healthcheck: `GET /robots.txt`. Al arrancar corre
-`prisma migrate deploy` (necesita `DATABASE_URL`) y luego `next start`.
+`node db/migrate.mjs` (necesita `DATABASE_URL`) y luego `next start`.
 
 En Coolify: el mismo puerto (80), `DATABASE_URL` y las variables de ejecución de abajo. El
 almacenamiento en `/app/data` solo hace falta hasta el primer arranque con base de datos: el contador

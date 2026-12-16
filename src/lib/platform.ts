@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
-import type { Prisma } from "@/generated/prisma/client";
+import { eq } from "drizzle-orm";
 import type { Admin } from "@/lib/admin-auth";
-import { prisma } from "@/lib/db";
+import { adminAuditEvent, db, type JsonObject, platformSettings, type Tx } from "@/lib/db";
 import { type AiSettings, type PlatformSettings, platformSchema, readPlatform, seedFromEnv, type StoredSecret } from "@/lib/platform-settings";
 
 /**
@@ -29,7 +29,11 @@ function fromEnv(): PlatformSettings {
 
 /** The row as stored, or the environment before the first save. Throws when the database does. */
 async function read(): Promise<PlatformState> {
-  const row = await prisma.platformSettings.findUnique({ where: { id: ROW } });
+  const [row] = await db
+    .select({ data: platformSettings.data, updatedAt: platformSettings.updatedAt, updatedByName: platformSettings.updatedByName })
+    .from(platformSettings)
+    .where(eq(platformSettings.id, ROW))
+    .limit(1);
   if (!row) return { settings: fromEnv(), updatedAt: null, updatedByName: null };
   return { settings: readPlatform(row.data), updatedAt: row.updatedAt, updatedByName: row.updatedByName };
 }
@@ -89,10 +93,10 @@ function sealAll(ai: AiSettings): AiSettings {
   return { ...ai, apiKey: seal(ai.apiKey), profiles: Object.fromEntries(Object.entries(ai.profiles).map(([provider, profile]) => [provider, { ...profile, apiKey: seal(profile.apiKey) }])) };
 }
 
-export type AdminEvent = { action: string; targetType: string; targetId?: string | null; targetLabel: string; meta?: Prisma.InputJsonValue };
+export type AdminEvent = { action: string; targetType: string; targetId?: string | null; targetLabel: string; meta?: JsonObject };
 
-/** The create of one admin log row, for a batch `$transaction([...])` with the change it records. */
-export const adminAudit = (admin: Admin, event: AdminEvent) => prisma.adminAuditEvent.create({ data: { actorId: admin.discordId, actorName: admin.username, ...event } });
+/** One admin log row, written in the transaction of the change it records. */
+export const adminAudit = (tx: Tx, admin: Admin, event: AdminEvent) => tx.insert(adminAuditEvent).values({ actorId: admin.discordId, actorName: admin.username, ...event });
 
 /**
  * Writes one section (already validated), keeping the others as stored, and `audit` (the admin
@@ -104,13 +108,11 @@ export async function savePlatform(ai: AiSettings, admin: Admin, audit: (before:
   const current = (await read()).settings;
   const data = platformSchema.parse({ ...current, ai: sealAll(ai) });
   const event = audit(current.ai, data.ai);
-  await prisma.$transaction([
-    prisma.platformSettings.upsert({
-      where: { id: ROW },
-      create: { id: ROW, data, updatedById: admin.discordId, updatedByName: admin.username },
-      update: { data, updatedById: admin.discordId, updatedByName: admin.username },
-    }),
-    ...(event ? [adminAudit(admin, event)] : []),
-  ]);
+  await db.transaction(async (tx) => {
+    // updatedAt is Prisma's @updatedAt: the column has no database default, so insert and conflict `set` both carry it.
+    const saved = { data, updatedById: admin.discordId, updatedByName: admin.username, updatedAt: new Date() };
+    await tx.insert(platformSettings).values({ id: ROW, ...saved }).onConflictDoUpdate({ target: platformSettings.id, set: saved });
+    if (event) await adminAudit(tx, admin, event);
+  });
   cached = null;
 }

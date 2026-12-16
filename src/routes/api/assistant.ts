@@ -7,7 +7,7 @@ import { DEFAULT_LANG, getPlugin, LANGS } from "@/content/registry";
 import { aiConfig, aiSend } from "@/lib/assistant/ai";
 import { docsKnowledge, docsTools } from "@/lib/assistant/docs-tools";
 import { PASS_COOKIE, PASS_SECONDS, RateLimiter, allow, chargeTokens, clientIp, dailyCap, importUsageFile, issuePass, readCapped, recordQuotaHit, sameOrigin, usedToday, usedTokens, validPass, verifyTurnstile } from "@/lib/assistant/guard";
-import { prisma } from "@/lib/db";
+import { db } from "@/lib/db";
 
 /**
  * `/api/assistant/`: the public docs assistant. `GET` tells the page whether it is on (and the
@@ -26,16 +26,16 @@ const usageFile = path.join(process.env.AI_DATA_DIR?.trim() || path.join(process
 let imported: Promise<void> | null = null;
 /** This month's tokens; the first read of the process imports the old JSON count first, once. */
 async function spent(): Promise<number> {
-  imported ??= importUsageFile(prisma, usageFile).catch((error: unknown) => console.error("assistant usage file not imported", error));
+  imported ??= importUsageFile(db, usageFile).catch((error: unknown) => console.error("assistant usage file not imported", error));
   await imported;
-  return usedTokens(prisma);
+  return usedTokens(db);
 }
 /** True once today's global cap is spent (the monthly cap is checked separately). */
 async function dayFull(monthly: number): Promise<boolean> {
   const cap = dailyCap(monthly);
-  return cap > 0 && (await usedToday(prisma)) >= cap;
+  return cap > 0 && (await usedToday(db)) >= cap;
 }
-const quotaHit = () => recordQuotaHit(prisma).catch((error: unknown) => console.error("assistant quota hit not recorded", error));
+const quotaHit = () => recordQuotaHit(db).catch((error: unknown) => console.error("assistant quota hit not recorded", error));
 
 type ErrorCode = "off" | "origin" | "json" | "rate" | "challenge" | "too_large" | "bad_request" | "quota" | "daily";
 const fail = (status: number, error: ErrorCode, headers?: Record<string, string>) => Response.json({ error }, { status, headers: { "cache-control": "no-store", ...headers } });
@@ -121,7 +121,7 @@ async function turn({ request }: { request: Request }) {
       }
     },
     onUsage: (used) => {
-      charges.push(chargeTokens(prisma, used.inputTokens + used.outputTokens).catch((error: unknown) => console.error("assistant usage not charged", error)));
+      charges.push(chargeTokens(db, used.inputTokens + used.outputTokens).catch((error: unknown) => console.error("assistant usage not charged", error)));
     },
   });
   const response = assistantStream(publicErrors(events, { quota: text.quota[lang], daily: text.daily[lang], steps: text.steps[lang], failed: text.failed[lang] }));

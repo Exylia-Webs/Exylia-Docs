@@ -8,7 +8,8 @@ import { LANGS, type Lang } from "@/content/registry";
 import { currentAdmin, discordConfigured, requireAdmin } from "@/lib/admin-auth";
 import { aiSend } from "@/lib/assistant/ai";
 import { monthOf } from "@/lib/assistant/guard";
-import { prisma } from "@/lib/db";
+import { desc, eq, sql } from "drizzle-orm";
+import { adminAuditEvent, assistantUsage, assistantUsageDay, db } from "@/lib/db";
 import { NoMasterKey, openSecret, platform, platformState, savePlatform, sealSecret } from "@/lib/platform";
 import { type AiSettings, AI_PROVIDERS, aiSchema, changedKeys, profileView, switchProvider } from "@/lib/platform-settings";
 
@@ -59,8 +60,8 @@ export const getAdminFrame = createServerFn({ method: "GET" }).handler(async () 
 
 /** This month's row (the cap's), zeros before its first call. */
 async function monthTotals(month: string) {
-  const row = await prisma.assistantUsage.findUnique({ where: { month }, select: { tokens: true, calls: true, quotaHits: true } });
-  return { tokens: Number(row?.tokens ?? 0n), calls: row?.calls ?? 0, quotaHits: row?.quotaHits ?? 0 };
+  const [row] = await db.select({ tokens: assistantUsage.tokens, calls: assistantUsage.calls, quotaHits: assistantUsage.quotaHits }).from(assistantUsage).where(eq(assistantUsage.month, month)).limit(1);
+  return { tokens: Number(row?.tokens ?? 0), calls: row?.calls ?? 0, quotaHits: row?.quotaHits ?? 0 };
 }
 
 /** The settings without the sealed key: the browser only learns whether one is saved. */
@@ -74,8 +75,6 @@ export const getOverview = createServerFn({ method: "GET" }).handler(async () =>
   return { month, ai: aiView(ai), totals };
 });
 
-type DayRow = { day: Date; tokens: bigint; calls: number; quotaHits: number; sofar: bigint };
-
 /**
  * Each day of this month that saw a call, newest first, with the month's running total up to it,
  * summed in SQL. `imported` is what the month's row holds beyond its days (the count imported from
@@ -85,19 +84,31 @@ export const getUsage = createServerFn({ method: "GET" }).handler(async () => {
   await requireAdmin();
   const month = monthOf();
   const start = `${month}-01`;
+  const inMonth = sql`${assistantUsageDay.day} >= ${start}::date AND ${assistantUsageDay.day} < (${start}::date + INTERVAL '1 month')`;
   const [days, [carried], { ai }] = await Promise.all([
-    prisma.$queryRaw<DayRow[]>`SELECT "day", "tokens", "calls", "quotaHits", SUM("tokens") OVER (ORDER BY "day")::bigint AS "sofar"
-      FROM "AssistantUsageDay" WHERE "day" >= ${start}::date AND "day" < (${start}::date + INTERVAL '1 month') ORDER BY "day" DESC`,
-    prisma.$queryRaw<{ imported: bigint }[]>`SELECT GREATEST(COALESCE((SELECT "tokens" FROM "AssistantUsage" WHERE "month" = ${month}), 0)
-      - COALESCE((SELECT SUM("tokens") FROM "AssistantUsageDay" WHERE "day" >= ${start}::date AND "day" < (${start}::date + INTERVAL '1 month')), 0), 0)::bigint AS "imported"`,
+    db
+      .select({
+        day: assistantUsageDay.day,
+        tokens: assistantUsageDay.tokens,
+        calls: assistantUsageDay.calls,
+        quotaHits: assistantUsageDay.quotaHits,
+        // int8 sums come back from Postgres as numeric text: the cast keeps them integral, Number() reads them.
+        sofar: sql<number>`SUM(${assistantUsageDay.tokens}) OVER (ORDER BY ${assistantUsageDay.day})::bigint`.mapWith(Number),
+      })
+      .from(assistantUsageDay)
+      .where(inMonth)
+      .orderBy(desc(assistantUsageDay.day)),
+    db.execute<{ imported: string }>(sql`SELECT GREATEST(COALESCE((SELECT "tokens" FROM "AssistantUsage" WHERE "month" = ${month}), 0)
+      - COALESCE((SELECT SUM("tokens") FROM "AssistantUsageDay" WHERE ${inMonth}), 0), 0)::bigint AS "imported"`),
     platform(),
   ]);
-  const imported = Number(carried?.imported ?? 0n);
+  const imported = Number(carried?.imported ?? 0);
   return {
     month,
     cap: ai.monthlyTokens,
     imported,
-    days: days.map((row) => ({ day: row.day.toISOString(), tokens: Number(row.tokens), calls: row.calls, quotaHits: row.quotaHits, sofar: Number(row.sofar) + imported })),
+    // `day` is a date (YYYY-MM-DD): midnight UTC, as Prisma read it.
+    days: days.map((row) => ({ day: new Date(`${row.day}T00:00:00.000Z`).toISOString(), tokens: row.tokens, calls: row.calls, quotaHits: row.quotaHits, sofar: row.sofar + imported })),
   };
 });
 
@@ -109,15 +120,30 @@ export const getAudit = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     await requireAdmin();
     const pageOf = (page: number) =>
-      prisma.adminAuditEvent.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * AUDIT_PAGE_SIZE, take: AUDIT_PAGE_SIZE });
+      db
+        .select({
+          id: adminAuditEvent.id,
+          createdAt: adminAuditEvent.createdAt,
+          action: adminAuditEvent.action,
+          targetType: adminAuditEvent.targetType,
+          targetId: adminAuditEvent.targetId,
+          targetLabel: adminAuditEvent.targetLabel,
+          meta: adminAuditEvent.meta,
+          actorId: adminAuditEvent.actorId,
+          actorName: adminAuditEvent.actorName,
+        })
+        .from(adminAuditEvent)
+        .orderBy(desc(adminAuditEvent.createdAt), desc(adminAuditEvent.id))
+        .offset((page - 1) * AUDIT_PAGE_SIZE)
+        .limit(AUDIT_PAGE_SIZE);
     // The asked page alongside the count; read again only when it was past the end.
-    const [total, asked] = await Promise.all([prisma.adminAuditEvent.count(), pageOf(data.page)]);
+    const [total, asked] = await Promise.all([db.$count(adminAuditEvent), pageOf(data.page)]);
     const page = Math.min(data.page, Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE)));
     const rows = page === data.page ? asked : await pageOf(page);
     return {
       page,
       total,
-      events: rows.map((e) => ({ id: e.id, createdAt: e.createdAt, action: e.action, targetType: e.targetType, targetId: e.targetId, targetLabel: e.targetLabel, meta: e.meta, actorId: e.actorId, actorName: e.actorName })),
+      events: rows,
     };
   });
 

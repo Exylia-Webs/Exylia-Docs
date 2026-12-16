@@ -22,7 +22,7 @@ export default defineConfig({
         "satori", // loads its yoga wasm by a path relative to its package
         "@resvg/resvg-js", // native addon (.node)
       ],
-      runtime: ["prisma", "dotenv"], // the CLI the image runs for migrations
+      runtime: ["drizzle-orm", "postgres"], // what db/migrate.mjs loads at runtime (the server bundle inlines its own copy)
     }),
     tailwindcss(),
     // Public pages are prerendered from the registry's list (not crawled); the server keeps only

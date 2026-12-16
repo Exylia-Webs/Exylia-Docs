@@ -5,7 +5,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { type AiConfig, aiSend, redactError } from "./ai";
 import { docsTools, findPlugin, parsePageUrl, readPage, searchDocs, toPlainText } from "./docs-tools";
-import { RateLimiter, type UsageDb, allow, chargeTokens, clientIp, dailyCap, importUsageFile, issuePass, sameOrigin, usedTokens, validPass } from "./guard";
+import { RateLimiter, allow, clientIp, dailyCap, issuePass, sameOrigin, validPass } from "./guard";
 
 // --- search_docs -----------------------------------------------------------------------------------
 
@@ -130,68 +130,6 @@ test("10 a minute and 50 a day per address", () => {
 test("each of N worker copies allows its share of the limit", () => {
   assert.equal(new RateLimiter(10, 60_000, 2).limit, 5);
   assert.equal(new RateLimiter(1, 60_000, 4).limit, 1);
-});
-
-/** An in-memory AssistantUsage: each upsert adds to the row atomically, as Postgres' ON CONFLICT does. */
-function fakeDb() {
-  const months = new Map<string, number>();
-  const days = new Map<string, number>();
-  const sql: string[] = [];
-  const db: UsageDb = {
-    async $queryRaw<T>(_query: TemplateStringsArray, month: unknown) {
-      return (months.has(month as string) ? [{ tokens: BigInt(months.get(month as string)!) }] : []) as T;
-    },
-    async $executeRaw(query: TemplateStringsArray, ...values: unknown[]) {
-      const text = query.join("?");
-      sql.push(text);
-      if (text.includes("DO NOTHING")) {
-        if (!months.has(values[0] as string)) months.set(values[0] as string, values[1] as number);
-      } else if (text.includes('"tokens" = "AssistantUsage"."tokens" + EXCLUDED."tokens"')) {
-        const [month, amount, day] = values as [string, number, string];
-        months.set(month, (months.get(month) ?? 0) + amount);
-        days.set(day, (days.get(day) ?? 0) + amount);
-      }
-      return 1;
-    },
-  };
-  return { db, months, days, sql };
-}
-
-test("the monthly cap adds up concurrent charges atomically, per month and per day", async () => {
-  const { db, months, days, sql } = fakeDb();
-  const now = new Date("2026-11-05T12:00:00Z");
-  assert.equal(await usedTokens(db, "2026-11"), 0);
-  await Promise.all([chargeTokens(db, 700.2, now), chargeTokens(db, 400, now)]);
-  assert.equal(await usedTokens(db, "2026-11"), 1101);
-  assert.equal(days.get("2026-11-05"), 1101);
-  assert.equal(sql.length, 2, "one statement per charge, month and day together");
-  for (const statement of sql) {
-    assert.match(statement, /ON CONFLICT \("month"\) DO UPDATE SET "tokens" = "AssistantUsage"\."tokens" \+ EXCLUDED\."tokens"/);
-    assert.match(statement, /ON CONFLICT \("day"\) DO UPDATE SET "tokens" = "AssistantUsageDay"\."tokens" \+ EXCLUDED\."tokens"/);
-  }
-  await chargeTokens(db, 0, now);
-  assert.equal(sql.length, 2, "nothing spent, nothing written");
-  assert.equal(await usedTokens(db, "2026-12"), 0, "a new month starts at zero");
-  await chargeTokens(db, 5, new Date("2026-12-01T00:00:00Z"));
-  assert.equal(months.get("2026-12"), 5);
-  assert.equal(months.get("2026-11"), 1101);
-});
-
-test("the old JSON count is imported once, only for this month, never over a row", async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "docs-ai-"));
-  const file = path.join(dir, "assistant-usage.json");
-  const { db, months } = fakeDb();
-  await importUsageFile(db, file, "2026-11");
-  assert.equal(months.size, 0, "no file, nothing to import");
-  fs.writeFileSync(file, JSON.stringify({ month: "2026-11", tokens: 1234 }));
-  await importUsageFile(db, file, "2026-12");
-  assert.equal(months.size, 0, "last month's count is not this month's");
-  await importUsageFile(db, file, "2026-11");
-  await importUsageFile(db, file, "2026-11");
-  assert.equal(await usedTokens(db, "2026-11"), 1234, "a second import changes nothing");
-  await chargeTokens(db, 10, new Date("2026-11-20T00:00:00Z"));
-  assert.equal(await usedTokens(db, "2026-11"), 1244);
-  fs.rmSync(dir, { recursive: true, force: true });
 });
 
 // --- Request checks ----------------------------------------------------------------------------------

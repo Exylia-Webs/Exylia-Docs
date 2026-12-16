@@ -5,8 +5,8 @@
 #
 #   docker build -t exylia-docs --secret id=NPMRC,env=NPMRC .
 #
-# dist/server is one bundle carrying every package (the Prisma client included) except the externals in
-# vite.config.ts; the runtime installs only those, srvx and the Prisma CLI for the migration step.
+# dist/server is one bundle carrying every package (Drizzle and postgres.js included) except the externals in
+# vite.config.ts; the runtime installs only those, srvx, and drizzle-orm + postgres for db/migrate.mjs.
 
 # ---------------------------------------------------------------- deps ------
 FROM node:24-slim AS deps
@@ -30,7 +30,7 @@ FROM deps AS build
 WORKDIR /app
 COPY . .
 # Vite inlines NEXT_PUBLIC_* (its envPrefix) into the client bundle; they arrive as build secrets,
-# mounted as env here. `bun run build` generates the Prisma client, builds, prerenders ~2300 pages
+# mounted as env here. `bun run build` builds, prerenders ~2300 pages
 # and gives each its CSP <meta> (scripts/csp.mjs).
 RUN --mount=type=secret,id=NEXT_PUBLIC_GA_ID,env=NEXT_PUBLIC_GA_ID \
     --mount=type=secret,id=NEXT_PUBLIC_CLARITY_ID,env=NEXT_PUBLIC_CLARITY_ID \
@@ -56,12 +56,12 @@ ENV NODE_ENV=production \
     AI_DATA_DIR=/app/data
 
 # Dependencies and code in separate layers: the install only changes with the externals' versions, so a
-# deploy uploads and pulls just the code layer. openssl is already in: Prisma's postinstall picks the
-# schema engine build by it.
+# deploy uploads and pulls just the code layer.
 COPY --from=build /app/dist/runtime/package.json ./package.json
 RUN --mount=type=cache,id=npm-cache,target=/root/.npm npm install --omit=dev --no-audit --no-fund
-COPY --from=build --chown=node:node /app/cluster.mjs /app/prisma.config.ts ./
-COPY --from=build --chown=node:node /app/prisma ./prisma
+COPY --from=build --chown=node:node /app/cluster.mjs ./
+COPY --from=build --chown=node:node /app/drizzle ./drizzle
+COPY --from=build --chown=node:node /app/db ./db
 # The server reads the pages' markdown and each plugin's data.json from content/ at request time.
 COPY --from=build --chown=node:node /app/content ./content
 COPY --from=build --chown=node:node /app/dist ./dist
@@ -79,6 +79,7 @@ EXPOSE 80
 HEALTHCHECK --interval=10s --start-interval=1s --timeout=5s --start-period=10s --retries=6 \
   CMD curl -fsS -o /dev/null "http://127.0.0.1:${PORT}/robots.txt" || exit 1
 
-# Migrations run as the new container starts, so it never serves against a schema it does not match.
-# Then cluster.mjs + the UI's srvx server (static files first, no request log).
-CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && exec node cluster.mjs dist/serve.mjs dist/server/server.js"]
+# Migrations run as the new container starts (a Prisma database adopts the Drizzle baseline first; a failed
+# adoption exits here, so the container never turns healthy and the old one keeps serving), so it never serves
+# against a schema it does not match. Then cluster.mjs + the UI's srvx server (static files first, no request log).
+CMD ["sh", "-c", "node db/migrate.mjs && exec node cluster.mjs dist/serve.mjs dist/server/server.js"]

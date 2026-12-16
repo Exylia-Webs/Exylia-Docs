@@ -1,7 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import { isIP } from "node:net";
+import { eq, sql } from "drizzle-orm";
 import { SITE } from "@/content/registry";
+import { assistantUsage, assistantUsageDay } from "@/db/schema";
+import type { Db } from "@/lib/db";
 
 /**
  * What stands between an anonymous visitor and the AI bill: the real client address, per-address
@@ -116,12 +119,6 @@ export const monthOf = (date = new Date()) => date.toISOString().slice(0, 7);
 /** `2026-11-05`, in UTC. */
 export const dayOf = (date = new Date()) => date.toISOString().slice(0, 10);
 
-/** What the cap needs of the Prisma client, so a test can stand in for it. */
-export type UsageDb = {
-  $queryRaw<T = unknown>(query: TemplateStringsArray, ...values: unknown[]): Promise<T>;
-  $executeRaw(query: TemplateStringsArray, ...values: unknown[]): Promise<number>;
-};
-
 /** Tokens every visitor together may spend in a UTC day: `AI_DAILY_TOKENS`, else the monthly cap / 30 (0 monthly = no cap, as before). */
 export function dailyCap(monthly: number, env: Record<string, string | undefined> = process.env): number {
   const set = Number(env.AI_DAILY_TOKENS);
@@ -129,15 +126,15 @@ export function dailyCap(monthly: number, env: Record<string, string | undefined
 }
 
 /** Tokens every visitor together has spent today (UTC). */
-export async function usedToday(db: UsageDb, now = new Date()): Promise<number> {
-  const rows = await db.$queryRaw<{ tokens: bigint | number }[]>`SELECT "tokens" FROM "AssistantUsageDay" WHERE "day" = ${dayOf(now)}::date`;
-  return Number(rows[0]?.tokens ?? 0);
+export async function usedToday(db: Db, now = new Date()): Promise<number> {
+  const [row] = await db.select({ tokens: assistantUsageDay.tokens }).from(assistantUsageDay).where(eq(assistantUsageDay.day, dayOf(now))).limit(1);
+  return Number(row?.tokens ?? 0);
 }
 
 /** Tokens every visitor together has spent in `month`. */
-export async function usedTokens(db: UsageDb, month = monthOf()): Promise<number> {
-  const rows = await db.$queryRaw<{ tokens: bigint | number }[]>`SELECT "tokens" FROM "AssistantUsage" WHERE "month" = ${month}`;
-  return Number(rows[0]?.tokens ?? 0);
+export async function usedTokens(db: Db, month = monthOf()): Promise<number> {
+  const [row] = await db.select({ tokens: assistantUsage.tokens }).from(assistantUsage).where(eq(assistantUsage.month, month)).limit(1);
+  return Number(row?.tokens ?? 0);
 }
 
 /**
@@ -145,25 +142,25 @@ export async function usedTokens(db: UsageDb, month = monthOf()): Promise<number
  * concurrent calls on any number of instances add up instead of overwriting each other, and the
  * first call of a month (or a day) creates its row.
  */
-export async function chargeTokens(db: UsageDb, tokens: number, now = new Date()): Promise<void> {
+export async function chargeTokens(db: Db, tokens: number, now = new Date()): Promise<void> {
   const amount = Math.max(0, Math.ceil(tokens));
   if (!amount) return;
-  await db.$executeRaw`WITH month AS (
+  await db.execute(sql`WITH month AS (
       INSERT INTO "AssistantUsage" ("month", "tokens", "calls", "updatedAt") VALUES (${monthOf(now)}, ${amount}, 1, NOW())
       ON CONFLICT ("month") DO UPDATE SET "tokens" = "AssistantUsage"."tokens" + EXCLUDED."tokens", "calls" = "AssistantUsage"."calls" + 1, "updatedAt" = NOW()
     )
     INSERT INTO "AssistantUsageDay" ("day", "tokens", "calls", "updatedAt") VALUES (${dayOf(now)}::date, ${amount}, 1, NOW())
-    ON CONFLICT ("day") DO UPDATE SET "tokens" = "AssistantUsageDay"."tokens" + EXCLUDED."tokens", "calls" = "AssistantUsageDay"."calls" + 1, "updatedAt" = NOW()`;
+    ON CONFLICT ("day") DO UPDATE SET "tokens" = "AssistantUsageDay"."tokens" + EXCLUDED."tokens", "calls" = "AssistantUsageDay"."calls" + 1, "updatedAt" = NOW()`);
 }
 
 /** Counts a question refused by the spent cap, on its month and its day, for the admin panel. */
-export async function recordQuotaHit(db: UsageDb, now = new Date()): Promise<void> {
-  await db.$executeRaw`WITH month AS (
+export async function recordQuotaHit(db: Db, now = new Date()): Promise<void> {
+  await db.execute(sql`WITH month AS (
       INSERT INTO "AssistantUsage" ("month", "quotaHits", "updatedAt") VALUES (${monthOf(now)}, 1, NOW())
       ON CONFLICT ("month") DO UPDATE SET "quotaHits" = "AssistantUsage"."quotaHits" + 1
     )
     INSERT INTO "AssistantUsageDay" ("day", "quotaHits", "updatedAt") VALUES (${dayOf(now)}::date, 1, NOW())
-    ON CONFLICT ("day") DO UPDATE SET "quotaHits" = "AssistantUsageDay"."quotaHits" + 1`;
+    ON CONFLICT ("day") DO UPDATE SET "quotaHits" = "AssistantUsageDay"."quotaHits" + 1`);
 }
 
 /**
@@ -172,7 +169,7 @@ export async function recordQuotaHit(db: UsageDb, now = new Date()): Promise<voi
  * insert does nothing then, so importing twice, or from two instances, never counts it twice).
  * Its tokens have no day, so the daily table leaves them out.
  */
-export async function importUsageFile(db: UsageDb, file: string, month = monthOf()): Promise<void> {
+export async function importUsageFile(db: Db, file: string, month = monthOf()): Promise<void> {
   let saved: { month?: unknown; tokens?: unknown };
   try {
     saved = JSON.parse(fs.readFileSync(file, "utf8")) as typeof saved;
@@ -181,7 +178,7 @@ export async function importUsageFile(db: UsageDb, file: string, month = monthOf
     return;
   }
   if (saved.month !== month || typeof saved.tokens !== "number" || !(saved.tokens > 0)) return;
-  await db.$executeRaw`INSERT INTO "AssistantUsage" ("month", "tokens", "updatedAt") VALUES (${month}, ${Math.ceil(saved.tokens)}, NOW()) ON CONFLICT ("month") DO NOTHING`;
+  await db.insert(assistantUsage).values({ month, tokens: Math.ceil(saved.tokens) }).onConflictDoNothing();
 }
 
 // --- Turnstile -------------------------------------------------------------------------------------

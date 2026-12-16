@@ -9,7 +9,8 @@ import { getCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { SITE } from "@/content/registry";
 import { isSuperAdmin, parseIds } from "@exylia-webs/ui/admin/policy";
-import { prisma } from "@/lib/db";
+import { and, eq, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { adminSession, db } from "@/lib/db";
 
 export const ADMIN_SESSION_TTL_MS = 7 * 24 * 60 * 60_000;
 export const STATE_TTL_MS = 10 * 60_000;
@@ -86,24 +87,22 @@ export async function createAdminSession(user: DiscordUser): Promise<string | nu
   const token = randomBytes(32).toString("base64url");
   const now = new Date();
   // Docs has no sweep job: a sign-in (rare) clears the dead rows instead.
-  await prisma.$transaction([
-    prisma.adminSession.deleteMany({ where: { OR: [{ expiresAt: { lte: now } }, { revokedAt: { not: null } }] } }),
-    prisma.adminSession.create({
-      data: {
-        tokenHash: sha256(token),
-        discordId: user.id,
-        username: user.global_name ?? user.username,
-        avatarUrl: user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` : null,
-        expiresAt: new Date(now.getTime() + ADMIN_SESSION_TTL_MS),
-      },
-    }),
-  ]);
+  await db.transaction(async (tx) => {
+    await tx.delete(adminSession).where(or(lte(adminSession.expiresAt, now), isNotNull(adminSession.revokedAt)));
+    await tx.insert(adminSession).values({
+      tokenHash: sha256(token),
+      discordId: user.id,
+      username: user.global_name ?? user.username,
+      avatarUrl: user.avatar ? `https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=64` : null,
+      expiresAt: new Date(now.getTime() + ADMIN_SESSION_TTL_MS),
+    });
+  });
   return token;
 }
 
 export async function revokeAdminSession(token: string | undefined) {
   if (!token) return;
-  await prisma.adminSession.updateMany({ where: { tokenHash: sha256(token), revokedAt: null }, data: { revokedAt: new Date() } });
+  await db.update(adminSession).set({ revokedAt: new Date() }).where(and(eq(adminSession.tokenHash, sha256(token)), isNull(adminSession.revokedAt)));
 }
 
 export type Admin = { discordId: string; username: string; avatarUrl: string | null };
@@ -115,7 +114,11 @@ export type Admin = { discordId: string; username: string; avatarUrl: string | n
 export async function currentAdmin(): Promise<Admin | null> {
   const token = getCookie(adminCookie());
   if (!token) return null;
-  const session = await prisma.adminSession.findUnique({ where: { tokenHash: sha256(token) }, select: { discordId: true, username: true, avatarUrl: true, expiresAt: true, revokedAt: true } });
+  const [session] = await db
+    .select({ discordId: adminSession.discordId, username: adminSession.username, avatarUrl: adminSession.avatarUrl, expiresAt: adminSession.expiresAt, revokedAt: adminSession.revokedAt })
+    .from(adminSession)
+    .where(eq(adminSession.tokenHash, sha256(token)))
+    .limit(1);
   if (!session || session.revokedAt || session.expiresAt.getTime() <= Date.now() || !allowed(session.discordId)) return null;
   return { discordId: session.discordId, username: session.username, avatarUrl: session.avatarUrl };
 }
