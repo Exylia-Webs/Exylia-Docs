@@ -180,7 +180,9 @@ async function save(build: (current: AiSettings) => unknown): Promise<ActionStat
   } catch (error) {
     if (error instanceof Invalid) return { error: fill(t.errors.invalid, { field: error.message }) };
     if (error instanceof NoMasterKey) return { error: t.errors.noMasterKey };
-    throw error;
+    // The database's own text stays in the log; the save bar reads one of ours.
+    console.error("admin settings not saved", error);
+    return { error: t.errors.unavailable };
   }
   return { ok: t.saved };
 }

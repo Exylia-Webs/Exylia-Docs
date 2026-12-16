@@ -64,6 +64,10 @@ export const adminDict = {
         en: "SECRET_KEY is missing (or shorter than 32 characters), so an API key cannot be stored encrypted.",
         es: "Falta SECRET_KEY (o tiene menos de 32 caracteres), así que no se puede guardar una API key cifrada.",
       },
+      unavailable: {
+        en: "The settings could not be saved right now. Nothing changed; try again in a moment.",
+        es: "No se pudieron guardar los ajustes ahora. No cambió nada; prueba de nuevo en un momento.",
+      },
     },
     lastChanged: { en: "Last changed", es: "Último cambio" },
     lastChangedValue: { en: "{ago} by {name}", es: "{ago} por {name}" },
