@@ -1,5 +1,4 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import fs from "node:fs";
 import { isIP } from "node:net";
 import { eq, sql } from "drizzle-orm";
 import { SITE } from "@/content/registry";
@@ -161,24 +160,6 @@ export async function recordQuotaHit(db: Db, now = new Date()): Promise<void> {
     )
     INSERT INTO "AssistantUsageDay" ("day", "quotaHits", "updatedAt") VALUES (${dayOf(now)}::date, 1, NOW())
     ON CONFLICT ("day") DO UPDATE SET "quotaHits" = "AssistantUsageDay"."quotaHits" + 1`);
-}
-
-/**
- * The month's count the assistant kept in `<AI_DATA_DIR>/assistant-usage.json` before the
- * database: when it is this month's, it becomes the month's row, unless one already exists (the
- * insert does nothing then, so importing twice, or from two instances, never counts it twice).
- * Its tokens have no day, so the daily table leaves them out.
- */
-export async function importUsageFile(db: Db, file: string, month = monthOf()): Promise<void> {
-  let saved: { month?: unknown; tokens?: unknown };
-  try {
-    saved = JSON.parse(fs.readFileSync(file, "utf8")) as typeof saved;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") console.error("assistant usage file unreadable, not imported", error);
-    return;
-  }
-  if (saved.month !== month || typeof saved.tokens !== "number" || !(saved.tokens > 0)) return;
-  await db.insert(assistantUsage).values({ month, tokens: Math.ceil(saved.tokens) }).onConflictDoNothing();
 }
 
 // --- Turnstile -------------------------------------------------------------------------------------

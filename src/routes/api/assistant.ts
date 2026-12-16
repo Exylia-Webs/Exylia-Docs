@@ -1,4 +1,3 @@
-import path from "node:path";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
 import { type AssistantEvent, assistantStream, assistantSystemPrompt, parseAssistantRequest, runAssistant } from "@exylia-webs/ui/assistant";
@@ -6,7 +5,7 @@ import { dict } from "@/content/dictionary";
 import { DEFAULT_LANG, getPlugin, LANGS } from "@/content/registry";
 import { aiConfig, aiSend } from "@/lib/assistant/ai";
 import { docsKnowledge, docsTools } from "@/lib/assistant/docs-tools";
-import { PASS_COOKIE, PASS_SECONDS, RateLimiter, allow, chargeTokens, clientIp, dailyCap, importUsageFile, issuePass, readCapped, recordQuotaHit, sameOrigin, usedToday, usedTokens, validPass, verifyTurnstile } from "@/lib/assistant/guard";
+import { PASS_COOKIE, PASS_SECONDS, RateLimiter, allow, chargeTokens, clientIp, dailyCap, issuePass, readCapped, recordQuotaHit, sameOrigin, usedToday, usedTokens, validPass, verifyTurnstile } from "@/lib/assistant/guard";
 import { db } from "@/lib/db";
 
 /**
@@ -21,15 +20,9 @@ const MAX_STEPS = 6;
 
 const perMinute = new RateLimiter(10, 60_000);
 const perDay = new RateLimiter(50, 24 * 60 * 60_000);
-const usageFile = path.join(process.env.AI_DATA_DIR?.trim() || path.join(process.cwd(), "data"), "assistant-usage.json");
 
-let imported: Promise<void> | null = null;
-/** This month's tokens; the first read of the process imports the old JSON count first, once. */
-async function spent(): Promise<number> {
-  imported ??= importUsageFile(db, usageFile).catch((error: unknown) => console.error("assistant usage file not imported", error));
-  await imported;
-  return usedTokens(db);
-}
+/** This month's tokens. */
+const spent = () => usedTokens(db);
 /** True once today's global cap is spent (the monthly cap is checked separately). */
 async function dayFull(monthly: number): Promise<boolean> {
   const cap = dailyCap(monthly);

@@ -1,7 +1,4 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import os from "node:os";
-import path from "node:path";
 import { after, before, describe, test } from "node:test";
 import { sql } from "drizzle-orm";
 
@@ -48,24 +45,6 @@ describe("database", { skip: !url && "TEST_DATABASE_URL not set" }, () => {
     const [row] = await db.select().from(m.db.assistantUsage);
     assert.equal(row?.quotaHits, 3);
     assert.equal(row?.calls, 20);
-  });
-
-  test("the old JSON count is imported once, only for this month, never over a row", async () => {
-    const { db } = m.db;
-    const { importUsageFile, usedTokens, chargeTokens } = m.guard;
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "docs-ai-"));
-    const file = path.join(dir, "assistant-usage.json");
-    await importUsageFile(db, file, "2027-01");
-    assert.equal(await usedTokens(db, "2027-01"), 0, "no file, nothing to import");
-    fs.writeFileSync(file, JSON.stringify({ month: "2027-01", tokens: 1234 }));
-    await importUsageFile(db, file, "2027-02");
-    assert.equal(await usedTokens(db, "2027-02"), 0, "last month's count is not this month's");
-    await importUsageFile(db, file, "2027-01");
-    await importUsageFile(db, file, "2027-01");
-    assert.equal(await usedTokens(db, "2027-01"), 1234, "a second import changes nothing");
-    await chargeTokens(db, 10, new Date("2027-01-20T00:00:00Z"));
-    assert.equal(await usedTokens(db, "2027-01"), 1244);
-    fs.rmSync(dir, { recursive: true, force: true });
   });
 
   test("the first save of the settings on an empty table, then again, with its audit row", async () => {

@@ -27,9 +27,7 @@ La imagen escucha en el puerto 80 como usuario `node` (no root), igual que el ng
 compose lo publica en el 3010. Healthcheck: `GET /robots.txt`. Al arrancar corre
 `node db/migrate.mjs` (necesita `DATABASE_URL`) y luego `next start`.
 
-En Coolify: el mismo puerto (80), `DATABASE_URL` y las variables de ejecución de abajo. El
-almacenamiento en `/app/data` solo hace falta hasta el primer arranque con base de datos: el contador
-del mes que guardaba allí (`assistant-usage.json`) se importa una vez.
+En Coolify: el mismo puerto (80), `DATABASE_URL` y las variables de ejecución de abajo.
 
 ## Asistente de IA
 
@@ -48,7 +46,6 @@ en el entorno. Las claves de Turnstile siguen siempre en el entorno.
 | `AI_MAX_TOKENS` | Tokens de salida por llamada, 64-64000. Por defecto 1024. |
 | `AI_TIMEOUT_SECONDS` | Por llamada, 1-600. Por defecto 60. |
 | `AI_MONTHLY_TOKENS` | Tope global (entrada + salida, todos los visitantes) por mes UTC. Por defecto 2 000 000. |
-| `AI_DATA_DIR` | Dónde estaba el contador del mes antes de la base de datos (se importa una vez). La imagen usa `/app/data`. |
 | `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | Las dos o ninguna: Cloudflare Turnstile antes de preguntar (activable en el panel mientras estén puestas). |
 | `SECRET_KEY` | Sella la clave de IA guardada en el panel (32+ caracteres). Cambiarla obliga a escribir la clave de nuevo. |
 

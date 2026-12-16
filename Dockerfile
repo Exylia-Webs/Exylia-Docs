@@ -52,8 +52,7 @@ RUN apt-get update \
 ENV NODE_ENV=production \
     NODE_OPTIONS=--max-old-space-size=640 \
     HOSTNAME=0.0.0.0 \
-    PORT=80 \
-    AI_DATA_DIR=/app/data
+    PORT=80
 
 # Dependencies and code in separate layers: the install only changes with the externals' versions, so a
 # deploy uploads and pulls just the code layer.
@@ -65,11 +64,6 @@ COPY --from=build --chown=node:node /app/db ./db
 # The server reads the pages' markdown and each plugin's data.json from content/ at request time.
 COPY --from=build --chown=node:node /app/content ./content
 COPY --from=build --chown=node:node /app/dist ./dist
-
-# Where the assistant kept its monthly token count before the database: the first request of this
-# version imports this month's count from it, once. Keep the volume mounted until then.
-RUN mkdir -p /app/data && chown node:node /app/data
-VOLUME ["/app/data"]
 
 # Never run as root.
 USER node
