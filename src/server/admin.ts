@@ -154,18 +154,31 @@ export const getSettings = createServerFn({ method: "GET" }).handler(async () =>
   return { ai: aiView(state.settings.ai), updatedAt: state.updatedAt, editor: state.updatedByName, providers: AI_PROVIDERS };
 });
 
-/** Validates and saves the AI section, with its audit row (names of the changed fields, never values) in the same transaction. */
-async function save(input: unknown): Promise<ActionState> {
+class Invalid extends Error {}
+
+/**
+ * Validates and saves the AI section `build` makes from the one stored (read under the save lock,
+ * so a concurrent save on another page is never lost), with its audit row (names of the changed
+ * fields, never values) in the same transaction.
+ */
+async function save(build: (current: AiSettings) => unknown): Promise<ActionState> {
   const admin = await requireAdmin();
   const t = text().settings;
-  const parsed = aiSchema.safeParse(input);
-  if (!parsed.success) return { error: fill(t.errors.invalid, { field: String(parsed.error.issues[0]?.path[0] ?? "") }) };
   try {
-    await savePlatform(parsed.data, admin, (before, after) => {
-      const changed = changedKeys(before, after);
-      return changed.length ? { action: "settings.ai", targetType: "settings", targetId: "ai", targetLabel: "ai", meta: { changed } } : null;
-    });
+    await savePlatform(
+      (current) => {
+        const parsed = aiSchema.safeParse(build(current));
+        if (!parsed.success) throw new Invalid(String(parsed.error.issues[0]?.path[0] ?? ""));
+        return parsed.data;
+      },
+      admin,
+      (before, after) => {
+        const changed = changedKeys(before, after);
+        return changed.length ? { action: "settings.ai", targetType: "settings", targetId: "ai", targetLabel: "ai", meta: { changed } } : null;
+      },
+    );
   } catch (error) {
+    if (error instanceof Invalid) return { error: fill(t.errors.invalid, { field: error.message }) };
     if (error instanceof NoMasterKey) return { error: t.errors.noMasterKey };
     throw error;
   }
@@ -188,26 +201,27 @@ export const saveAi = createServerFn({ method: "POST" })
   .validator(saveInput)
   .handler(async ({ data }): Promise<ActionState> => {
     await requireAdmin();
-    const current = (await platform()).ai;
     const on = (value: string | undefined) => value === "on";
     if (data.section === "answers") {
-      return save({ ...current, maxTokens: Number(data.maxTokens), timeoutSeconds: Number(data.timeoutSeconds), monthlyTokens: Number(data.monthlyTokens) });
+      return save((current) => ({ ...current, maxTokens: Number(data.maxTokens), timeoutSeconds: Number(data.timeoutSeconds), monthlyTokens: Number(data.monthlyTokens) }));
     }
     // The key is never sent back to the browser: empty keeps the provider's stored one, the box clears it.
     const provider = (data.provider ?? "").trim();
-    const { profiles, apiKey: kept } = switchProvider(current, provider);
     const typed = (data.apiKey ?? "").trim();
-    let apiKey = kept;
-    if (on(data.clearKey)) apiKey = null;
-    else if (typed) {
+    let sealed: AiSettings["apiKey"] = null;
+    if (typed && !on(data.clearKey)) {
       try {
-        apiKey = sealSecret(typed);
+        sealed = sealSecret(typed);
       } catch (error) {
         if (error instanceof NoMasterKey) return { error: text().settings.errors.noMasterKey };
         throw error;
       }
     }
-    return save({ ...current, enabled: on(data.enabled), provider, model: (data.model ?? "").trim(), apiKey, baseUrl: (data.baseUrl ?? "").trim(), profiles });
+    return save((current) => {
+      const { profiles, apiKey: kept } = switchProvider(current, provider);
+      const apiKey = on(data.clearKey) ? null : (sealed ?? kept);
+      return { ...current, enabled: on(data.enabled), provider, model: (data.model ?? "").trim(), apiKey, baseUrl: (data.baseUrl ?? "").trim(), profiles };
+    });
   });
 
 /** One tiny call with the saved settings (switched on or not): do the key, URL and model work? */

@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, hkdfSync, randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import type { Admin } from "@/lib/admin-auth";
-import { adminAuditEvent, db, type JsonObject, platformSettings, type Tx } from "@/lib/db";
+import { adminAuditEvent, db, type Db, type JsonObject, platformSettings, type Tx } from "@/lib/db";
 import { type AiSettings, type PlatformSettings, platformSchema, readPlatform, seedFromEnv, type StoredSecret } from "@/lib/platform-settings";
 
 /**
@@ -30,8 +30,8 @@ function fromEnv(): PlatformSettings {
 }
 
 /** The row as stored, or the environment before the first save. Throws when the database does. */
-async function read(): Promise<PlatformState> {
-  const [row] = await db
+async function read(q: Db | Tx = db): Promise<PlatformState> {
+  const [row] = await q
     .select({ data: platformSettings.data, updatedAt: platformSettings.updatedAt, updatedByName: platformSettings.updatedByName })
     .from(platformSettings)
     .where(eq(platformSettings.id, ROW))
@@ -101,17 +101,23 @@ export type AdminEvent = { action: string; targetType: string; targetId?: string
 /** One admin log row, written in the transaction of the change it records. */
 export const adminAudit = (tx: Tx, admin: Admin, event: AdminEvent) => tx.insert(adminAuditEvent).values({ actorId: admin.discordId, actorName: admin.username, ...event });
 
+/** Serialises saves (any constant; db/migrate.mjs holds 727001502 while it runs). */
+const SAVE_LOCK = 727_001_503;
+
 /**
- * Writes one section (already validated), keeping the others as stored, and `audit` (the admin
- * log row, from the section before and after) in the same transaction. Throws NoMasterKey when a
- * key would have to be sealed without SECRET_KEY.
+ * Writes the AI section `build` makes from the one stored, keeping the other sections, and `audit`
+ * (the admin log row, from the section before and after) in the same transaction. Saves queue on a
+ * lock and each builds on the last one's result, so two admins saving different fields at once
+ * both land (a row lock would not cover the first save, when there is no row yet). `build` throws
+ * to cancel; NoMasterKey when a key would have to be sealed without SECRET_KEY.
  */
-export async function savePlatform(ai: AiSettings, admin: Admin, audit: (before: AiSettings, after: AiSettings) => AdminEvent | null) {
-  // Strict read: a database hiccup must never let the environment overwrite saved settings.
-  const current = (await read()).settings;
-  const data = platformSchema.parse({ ...current, ai: sealAll(ai) });
-  const event = audit(current.ai, data.ai);
+export async function savePlatform(build: (current: AiSettings) => AiSettings, admin: Admin, audit: (before: AiSettings, after: AiSettings) => AdminEvent | null) {
   await db.transaction(async (tx) => {
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(${SAVE_LOCK})`);
+    // Strict read: a database hiccup must never let the environment overwrite saved settings.
+    const current = (await read(tx)).settings;
+    const data = platformSchema.parse({ ...current, ai: sealAll(build(current.ai)) });
+    const event = audit(current.ai, data.ai);
     // updatedAt is Prisma's @updatedAt: the column has no database default, so insert and conflict `set` both carry it.
     const saved = { data, updatedById: admin.discordId, updatedByName: admin.username, updatedAt: new Date() };
     await tx.insert(platformSettings).values({ id: ROW, ...saved }).onConflictDoUpdate({ target: platformSettings.id, set: saved });

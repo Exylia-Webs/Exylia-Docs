@@ -54,8 +54,8 @@ describe("database", { skip: !url && "TEST_DATABASE_URL not set" }, () => {
     const ai = aiSchema.parse({});
     const admin = { discordId: "100000000000000001", username: "tester", avatarUrl: null };
     const event = () => ({ action: "settings.ai", targetType: "settings", targetId: "ai", targetLabel: "ai", meta: { changed: ["model"] } });
-    await savePlatform(ai, admin, () => event());
-    await savePlatform({ ...ai, maxTokens: 900 }, admin, () => null);
+    await savePlatform(() => ai, admin, () => event());
+    await savePlatform((current) => ({ ...current, maxTokens: 900 }), admin, () => null);
     const rows = await db.select().from(platformSettings);
     assert.equal(rows.length, 1);
     assert.equal(rows[0]?.id, "platform");
@@ -66,5 +66,22 @@ describe("database", { skip: !url && "TEST_DATABASE_URL not set" }, () => {
     assert.match(audits[0]!.id, /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
     const [kinds] = await db.execute<{ data: string; meta: string }>(sql`SELECT (SELECT jsonb_typeof(data) FROM "PlatformSettings") AS data, (SELECT jsonb_typeof(meta) FROM "AdminAuditEvent") AS meta`);
     assert.deepEqual({ ...kinds }, { data: "object", meta: "object" });
+  });
+
+  test("concurrent settings saves each build on the last one, so none is lost", async () => {
+    const { db, platformSettings } = m.db;
+    const { savePlatform } = m.platform;
+    const { readPlatform } = await import("../platform-settings");
+    const admin = { discordId: "100000000000000001", username: "tester", avatarUrl: null };
+    await savePlatform((current) => ({ ...current, maxTokens: 1000, model: "" }), admin, () => null);
+    // Ten saves at once, each one field off the stored row: without the lock they read the same row and overwrite each other.
+    await Promise.all([
+      ...Array.from({ length: 9 }, () => savePlatform((current) => ({ ...current, maxTokens: current.maxTokens + 1 }), admin, () => null)),
+      savePlatform((current) => ({ ...current, model: "other-page" }), admin, () => null),
+    ]);
+    const [row] = await db.select().from(platformSettings);
+    const { ai } = readPlatform(row?.data);
+    assert.equal(ai.maxTokens, 1009);
+    assert.equal(ai.model, "other-page");
   });
 });
