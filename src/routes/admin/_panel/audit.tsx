@@ -7,9 +7,9 @@ import { getAudit } from "@/server/admin";
 const href = (page: number) => pageHref("/admin/audit/", {}, page);
 
 /**
- * Every change made from this panel, newest first, 50 a page. The library's `AuditList` is still a
- * Next server component (UI src/compat/next/audit.tsx), so this is its native half: the page's rows
- * from a server function, rendered by the same `AuditTable`.
+ * Every change made from this panel, newest first, 50 a page: the rows from a server function, rendered
+ * by `AuditTable`. Not the library's `AuditList`: that one reads its labels from use-intl messages, and
+ * the Docs panel's words come from its own dictionaries (`useAdminText`).
  */
 export const Route = createFileRoute("/admin/_panel/audit")({
   validateSearch: z.object({ page: z.coerce.number().int().min(1).optional().catch(undefined) }),
