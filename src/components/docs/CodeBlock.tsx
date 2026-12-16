@@ -14,7 +14,7 @@ import type { Lang } from "@/content/registry";
  */
 export function CodeBlock({
   children,
-  lang = "en",
+  lang: _lang,
   ...props
 }: {
   children?: ReactNode;

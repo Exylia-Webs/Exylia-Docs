@@ -14,7 +14,7 @@ export function CopyableCode({
   children,
   className,
   value,
-  lang,
+  lang: _lang,
   ...props
 }: {
   children?: ReactNode;

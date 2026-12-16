@@ -1,5 +1,4 @@
 import { IntentLink as Link } from "@exylia-webs/ui";
-import { m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
 import type { NavSection } from "@/lib/docs";
 import type { Lang } from "@/content/registry";
 import type { PluginCard } from "@/server/docs";
@@ -14,7 +13,6 @@ import { LandingHead, LandingBento, LandingTile, landingButtonClass } from "@exy
 import "./overview.css";
 import { arrived, BANNER_MORPH } from "@/lib/banner-morph";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
 /** The pages people come back to look things up in. */
 const QUICK = ["commands", "permissions", "placeholders", "configuration", "api"];
 

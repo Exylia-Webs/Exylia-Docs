@@ -46,7 +46,7 @@ function Yaml({ text }: { text: string }) {
  * The configuration files of a page as the server owner sees them, with the page's own explanation of
  * whatever key is under the cursor. A native <dialog>: Escape, focus trap and the backdrop come free.
  */
-export function ConfigExplorer({ files, lang }: { files: ExplorerFile[]; lang: Lang }) {
+export function ConfigExplorer({ files }: { files: ExplorerFile[]; lang: Lang }) {
   const d = useDict();
   const t = useDict().docs;
   const ref = useRef<HTMLDialogElement>(null);

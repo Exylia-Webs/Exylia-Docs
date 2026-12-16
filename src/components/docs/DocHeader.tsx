@@ -110,7 +110,7 @@ export function DocHeader({
 }
 
 /** The whole page as Markdown, ready to paste into an AI. */
-function CopyPage({ markdown, lang }: { markdown: string; lang: Lang }) {
+function CopyPage({ markdown }: { markdown: string; lang: Lang }) {
   const [copied, setCopied] = useState(false);
   const t = useDict().docs;
   return (

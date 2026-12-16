@@ -11,7 +11,7 @@ import type { Lang } from "@/content/registry";
  * The right rail: section links with the current one tracked on scroll, a
  * rail that fills as the article is read, and the minutes left to the end.
  */
-export function Toc({ headings, minutes, lang }: { headings: Heading[]; minutes: number; lang: Lang }) {
+export function Toc({ headings, minutes }: { headings: Heading[]; minutes: number; lang: Lang }) {
   const t = useDict().docs;
   const [active, setActive] = useState<string>("");
   const [left, setLeft] = useState(minutes);

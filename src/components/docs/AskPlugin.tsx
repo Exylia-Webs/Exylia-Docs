@@ -12,7 +12,7 @@ import type { Lang } from "@/content/registry";
  * docs assistant (already scoped to this plugin) with the question asked. Hidden when the
  * assistant is off.
  */
-export function AskPlugin({ name, lang }: { name: string; lang: Lang }) {
+export function AskPlugin({ name }: { name: string; lang: Lang }) {
   const on = useAssistantStatus()?.enabled;
   const [text, setText] = useState("");
   const t = useDict().assistant;
