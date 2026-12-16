@@ -5,8 +5,8 @@
 #
 #   docker build -t exylia-docs --secret id=NPMRC,env=NPMRC .
 #
-# The runtime keeps the whole built project: the isolated linker's node_modules is a tree of symlinks,
-# and a pruned copy is what breaks the Prisma CLI the migration step needs.
+# dist/server is one bundle carrying every package (the Prisma client included) except the externals in
+# vite.config.ts; the runtime installs only those, srvx and the Prisma CLI for the migration step.
 
 # ---------------------------------------------------------------- deps ------
 FROM node:24-slim AS deps
@@ -35,7 +35,6 @@ COPY . .
 RUN --mount=type=secret,id=NEXT_PUBLIC_GA_ID,env=NEXT_PUBLIC_GA_ID \
     --mount=type=secret,id=NEXT_PUBLIC_CLARITY_ID,env=NEXT_PUBLIC_CLARITY_ID \
     bun run build
-
 # ------------------------------------------------------------- runtime ------
 FROM node:24-slim AS runtime
 WORKDIR /app
@@ -56,10 +55,16 @@ ENV NODE_ENV=production \
     PORT=80 \
     AI_DATA_DIR=/app/data
 
-# Dependencies and code in separate layers: node_modules only changes with the lockfile, so a
-# deploy uploads and pulls just the code layer.
-COPY --from=deps --chown=node:node /app ./
-COPY --from=build --chown=node:node --exclude=node_modules /app ./
+# Dependencies and code in separate layers: the install only changes with the externals' versions, so a
+# deploy uploads and pulls just the code layer. openssl is already in: Prisma's postinstall picks the
+# schema engine build by it.
+COPY --from=build /app/dist/runtime/package.json ./package.json
+RUN --mount=type=cache,id=npm-cache,target=/root/.npm npm install --omit=dev --no-audit --no-fund
+COPY --from=build --chown=node:node /app/cluster.mjs /app/prisma.config.ts ./
+COPY --from=build --chown=node:node /app/prisma ./prisma
+# The server reads the pages' markdown and each plugin's data.json from content/ at request time.
+COPY --from=build --chown=node:node /app/content ./content
+COPY --from=build --chown=node:node /app/dist ./dist
 
 # Where the assistant kept its monthly token count before the database: the first request of this
 # version imports this month's count from it, once. Keep the volume mounted until then.
@@ -75,5 +80,5 @@ HEALTHCHECK --interval=10s --start-interval=1s --timeout=5s --start-period=10s -
   CMD curl -fsS -o /dev/null "http://127.0.0.1:${PORT}/robots.txt" || exit 1
 
 # Migrations run as the new container starts, so it never serves against a schema it does not match.
-# Then `bun run start`'s command: cluster.mjs + the UI's srvx server (static files first, no request log).
-CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && exec node cluster.mjs node_modules/@exylia-webs/ui/src/start/serve.mjs dist/server/server.js"]
+# Then cluster.mjs + the UI's srvx server (static files first, no request log).
+CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && exec node cluster.mjs dist/serve.mjs dist/server/server.js"]

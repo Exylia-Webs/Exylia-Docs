@@ -4,6 +4,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 import { ORIGIN, PAGES } from "./src/pages";
+import { bundleServer } from "@exylia-webs/ui/start/vite";
 
 export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
@@ -16,6 +17,13 @@ export default defineConfig({
     rolldownOptions: { treeshake: { manualPureFunctions: ["plugins"] } },
   },
   plugins: [
+    bundleServer({
+      external: [
+        "satori", // loads its yoga wasm by a path relative to its package
+        "@resvg/resvg-js", // native addon (.node)
+      ],
+      runtime: ["prisma", "dotenv"], // the CLI the image runs for migrations
+    }),
     tailwindcss(),
     // Public pages are prerendered from the registry's list (not crawled); the server keeps only
     // what must stay dynamic (assistant, admin, OG images).
