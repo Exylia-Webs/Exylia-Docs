@@ -1,9 +1,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
-import { eq, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
+import type { AssistantSend, AssistantUsage } from "@exylia-webs/ui/assistant";
 import { SITE } from "@/content/registry";
-import { assistantUsage, assistantUsageDay } from "@/db/schema";
-import type { Db } from "@/lib/db";
+import type { Db, Tx } from "@/lib/db";
 
 /**
  * What stands between an anonymous visitor and the AI bill: the real client address, per-address
@@ -124,42 +124,94 @@ export function dailyCap(monthly: number, env: Record<string, string | undefined
   return Number.isFinite(set) && set > 0 ? Math.floor(set) : Math.ceil(monthly / 30);
 }
 
-/** Tokens every visitor together has spent today (UTC). */
-export async function usedToday(db: Db, now = new Date()): Promise<number> {
-  const [row] = await db.select({ tokens: assistantUsageDay.tokens }).from(assistantUsageDay).where(eq(assistantUsageDay.day, dayOf(now))).limit(1);
-  return Number(row?.tokens ?? 0);
+export type Caps = { month: number; day: number };
+export type Used = { month: number; day: number };
+
+/** Tokens every visitor together has spent this month and today (UTC), in one query. */
+export async function usage(db: Db, now = new Date()): Promise<Used> {
+  const [row] = await db.execute<{ month: string | null; day: string | null }>(sql`SELECT
+    (SELECT "tokens" FROM "AssistantUsage" WHERE "month" = ${monthOf(now)}) AS "month",
+    (SELECT "tokens" FROM "AssistantUsageDay" WHERE "day" = ${dayOf(now)}::date) AS "day"`);
+  return { month: Number(row?.month ?? 0), day: Number(row?.day ?? 0) };
 }
 
-/** Tokens every visitor together has spent in `month`. */
-export async function usedTokens(db: Db, month = monthOf()): Promise<number> {
-  const [row] = await db.select({ tokens: assistantUsage.tokens }).from(assistantUsage).where(eq(assistantUsage.month, month)).limit(1);
-  return Number(row?.tokens ?? 0);
+/** True when `used` has reached a cap (a day cap of 0 is none; a month cap of 0 refuses everything). */
+export const capReached = (used: Used, caps: Caps): "quota" | "daily" | null => (used.month >= caps.month ? "quota" : caps.day > 0 && used.day >= caps.day ? "daily" : null);
+
+type Delta = { tokens?: number; calls?: number; quotaHits?: number };
+
+/**
+ * Adds `delta` to the month's row, then the day's, creating either on its first write, and returns
+ * their totals. Each upsert locks its row until the transaction ends; every writer takes the month
+ * before the day, so two of them never deadlock.
+ */
+async function add(tx: Tx, now: Date, { tokens = 0, calls = 0, quotaHits = 0 }: Delta): Promise<Used> {
+  const [month] = await tx.execute<{ tokens: string }>(sql`INSERT INTO "AssistantUsage" ("month", "tokens", "calls", "quotaHits", "updatedAt") VALUES (${monthOf(now)}, ${tokens}, ${calls}, ${quotaHits}, NOW())
+    ON CONFLICT ("month") DO UPDATE SET "tokens" = "AssistantUsage"."tokens" + EXCLUDED."tokens", "calls" = "AssistantUsage"."calls" + EXCLUDED."calls", "quotaHits" = "AssistantUsage"."quotaHits" + EXCLUDED."quotaHits", "updatedAt" = NOW()
+    RETURNING "tokens"`);
+  const [day] = await tx.execute<{ tokens: string }>(sql`INSERT INTO "AssistantUsageDay" ("day", "tokens", "calls", "quotaHits", "updatedAt") VALUES (${dayOf(now)}::date, ${tokens}, ${calls}, ${quotaHits}, NOW())
+    ON CONFLICT ("day") DO UPDATE SET "tokens" = "AssistantUsageDay"."tokens" + EXCLUDED."tokens", "calls" = "AssistantUsageDay"."calls" + EXCLUDED."calls", "quotaHits" = "AssistantUsageDay"."quotaHits" + EXCLUDED."quotaHits", "updatedAt" = NOW()
+    RETURNING "tokens"`);
+  return { month: Number(month?.tokens ?? 0), day: Number(day?.tokens ?? 0) };
+}
+
+/** Adds to the month's and the day's counts together (a charge, a correction, a refused question). */
+export const addUsage = (db: Db, delta: Delta, now = new Date()) => db.transaction((tx) => add(tx, now, delta)).then(() => undefined);
+
+/** Counts a question refused by the spent cap, on its month and its day, for the admin panel. */
+export const recordQuotaHit = (db: Db, now = new Date()) => addUsage(db, { quotaHits: 1 }, now);
+
+/**
+ * Holds `tokens` for one model call while neither cap is reached, or counts a refusal. The check
+ * and the hold happen under the rows' locks, so concurrent questions on any number of instances
+ * queue there and each sees what the ones before it hold: at the end of the budget only the calls
+ * that fit go through. Like the check it replaces, the cap is soft by at most the last call's size.
+ */
+export async function reserveTokens(db: Db, tokens: number, caps: Caps, now = new Date()): Promise<"ok" | "quota" | "daily"> {
+  return db.transaction(async (tx) => {
+    const refused = capReached(await add(tx, now, {}), caps);
+    await add(tx, now, refused ? { quotaHits: 1 } : { tokens: Math.max(0, Math.ceil(tokens)), calls: 1 });
+    return refused ?? "ok";
+  });
 }
 
 /**
- * Adds one model call's tokens to its month and its day in one statement, each an atomic upsert:
- * concurrent calls on any number of instances add up instead of overwriting each other, and the
- * first call of a month (or a day) creates its row.
+ * `send` metered against the caps: each call holds its worst case first (the request's size in
+ * tokens plus the answer's limit), then `onUsage` puts the call's real usage in its place, or a
+ * failed call gives the hold back. A correction that cannot be written leaves the hold counted:
+ * the cap errs on the side of the estimate, never on zero.
  */
-export async function chargeTokens(db: Db, tokens: number, now = new Date()): Promise<void> {
-  const amount = Math.max(0, Math.ceil(tokens));
-  if (!amount) return;
-  await db.execute(sql`WITH month AS (
-      INSERT INTO "AssistantUsage" ("month", "tokens", "calls", "updatedAt") VALUES (${monthOf(now)}, ${amount}, 1, NOW())
-      ON CONFLICT ("month") DO UPDATE SET "tokens" = "AssistantUsage"."tokens" + EXCLUDED."tokens", "calls" = "AssistantUsage"."calls" + 1, "updatedAt" = NOW()
-    )
-    INSERT INTO "AssistantUsageDay" ("day", "tokens", "calls", "updatedAt") VALUES (${dayOf(now)}::date, ${amount}, 1, NOW())
-    ON CONFLICT ("day") DO UPDATE SET "tokens" = "AssistantUsageDay"."tokens" + EXCLUDED."tokens", "calls" = "AssistantUsageDay"."calls" + 1, "updatedAt" = NOW()`);
-}
-
-/** Counts a question refused by the spent cap, on its month and its day, for the admin panel. */
-export async function recordQuotaHit(db: Db, now = new Date()): Promise<void> {
-  await db.execute(sql`WITH month AS (
-      INSERT INTO "AssistantUsage" ("month", "quotaHits", "updatedAt") VALUES (${monthOf(now)}, 1, NOW())
-      ON CONFLICT ("month") DO UPDATE SET "quotaHits" = "AssistantUsage"."quotaHits" + 1
-    )
-    INSERT INTO "AssistantUsageDay" ("day", "quotaHits", "updatedAt") VALUES (${dayOf(now)}::date, 1, NOW())
-    ON CONFLICT ("day") DO UPDATE SET "quotaHits" = "AssistantUsageDay"."quotaHits" + 1`);
+export function metered(db: Db, send: AssistantSend, options: { maxTokens: number; caps: Caps; refused: (reason: "quota" | "daily") => Error }) {
+  let held: { tokens: number; at: Date } | null = null;
+  let correcting: Promise<void> = Promise.resolve();
+  const correct = (delta: Delta, at: Date) => {
+    correcting = correcting.then(() => addUsage(db, delta, at)).catch((error: unknown) => console.error("assistant usage not corrected", error));
+  };
+  return {
+    send: (async (request) => {
+      // The last call's correction first, so this hold is checked against real usage.
+      await correcting;
+      const at = new Date();
+      const tokens = Math.ceil(JSON.stringify(request.body).length / 4) + options.maxTokens;
+      const verdict = await reserveTokens(db, tokens, options.caps, at);
+      if (verdict !== "ok") throw options.refused(verdict);
+      try {
+        const body = await send(request);
+        held = { tokens, at };
+        return body;
+      } catch (error) {
+        correct({ tokens: -tokens, calls: -1 }, at);
+        throw error;
+      }
+    }) satisfies AssistantSend,
+    onUsage: (used: AssistantUsage) => {
+      if (!held) return;
+      correct({ tokens: Math.max(0, Math.ceil(used.inputTokens + used.outputTokens)) - held.tokens }, held.at);
+      held = null;
+    },
+    /** Resolves once every correction is written (or logged as failed). */
+    settled: () => correcting,
+  };
 }
 
 // --- Turnstile -------------------------------------------------------------------------------------

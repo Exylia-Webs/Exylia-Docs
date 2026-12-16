@@ -30,21 +30,72 @@ describe("database", { skip: !url && "TEST_DATABASE_URL not set" }, () => {
     await db.delete(adminAuditEvent);
   }
 
-  test("the monthly cap adds up concurrent charges atomically, per month and per day", async () => {
+  test("usage adds up concurrent writes atomically, per month and per day", async () => {
     const { db } = m.db;
-    const { chargeTokens, recordQuotaHit, usedTokens, usedToday } = m.guard;
+    const { addUsage, recordQuotaHit, usage } = m.guard;
     const now = new Date("2026-11-05T12:00:00Z");
-    assert.equal(await usedTokens(db, "2026-11"), 0);
-    await Promise.all(Array.from({ length: 20 }, (_, i) => (i % 2 ? chargeTokens(db, 700.2, now) : chargeTokens(db, 400, now))));
-    assert.equal(await usedTokens(db, "2026-11"), 10 * 701 + 10 * 400);
-    assert.equal(await usedToday(db, now), 10 * 701 + 10 * 400, "the day's row got the same");
-    await chargeTokens(db, 0, now);
-    assert.equal(await usedTokens(db, "2026-11"), 11_010, "nothing spent, nothing written");
-    assert.equal(await usedTokens(db, "2026-12"), 0, "a new month starts at zero");
+    assert.deepEqual(await usage(db, now), { month: 0, day: 0 });
+    await Promise.all(Array.from({ length: 20 }, (_, i) => addUsage(db, { tokens: i % 2 ? 701 : 400, calls: 1 }, now)));
+    assert.deepEqual(await usage(db, now), { month: 11_010, day: 11_010 }, "the day's row got the same");
+    assert.deepEqual(await usage(db, new Date("2026-12-01T00:00:00Z")), { month: 0, day: 0 }, "a new month starts at zero");
     await Promise.all([recordQuotaHit(db, now), recordQuotaHit(db, now), recordQuotaHit(db, now)]);
     const [row] = await db.select().from(m.db.assistantUsage);
     assert.equal(row?.quotaHits, 3);
     assert.equal(row?.calls, 20);
+  });
+
+  test("concurrent reservations at the end of the budget: only the ones that fit go through", async () => {
+    const { db } = m.db;
+    const { reserveTokens, usage } = m.guard;
+    const now = new Date("2027-03-10T12:00:00Z");
+    // 20 at once against 1000 a month: each sees the holds before it, so exactly 10 of 100 pass.
+    const verdicts = await Promise.all(Array.from({ length: 20 }, () => reserveTokens(db, 100, { month: 1000, day: 0 }, now)));
+    assert.equal(verdicts.filter((v) => v === "ok").length, 10);
+    assert.equal(verdicts.filter((v) => v === "quota").length, 10);
+    assert.deepEqual(await usage(db, now), { month: 1000, day: 1000 });
+    const [row] = await db.select().from(m.db.assistantUsage).where(sql`"month" = '2027-03'`);
+    assert.equal(row?.calls, 10);
+    assert.equal(row?.quotaHits, 10);
+    // The day's cap the same way, on a new day of the same month.
+    const next = new Date("2027-03-11T08:00:00Z");
+    const daily = await Promise.all(Array.from({ length: 5 }, () => reserveTokens(db, 100, { month: 10_000, day: 250 }, next)));
+    assert.equal(daily.filter((v) => v === "ok").length, 3);
+    assert.equal(daily.filter((v) => v === "daily").length, 2);
+    assert.deepEqual(await usage(db, next), { month: 1300, day: 300 });
+    assert.equal(await reserveTokens(db, 1, { month: 0, day: 0 }, next), "quota", "a cap of 0 refuses everything");
+  });
+
+  test("metered calls hold their worst case, then keep only what the provider reports", async () => {
+    const { db } = m.db;
+    const { metered, usage } = m.guard;
+    const caps = { month: 1_000_000, day: 0 };
+    const refused = (reason: string) => new Error(reason);
+    const request = { url: "http://provider.invalid", headers: {}, body: { prompt: "x".repeat(400) } };
+    // A fake provider: never a real AI call.
+    let release!: () => void;
+    const answered = new Promise<void>((resolve) => (release = resolve));
+    const meter = metered(db, async () => (await answered, { ok: true }), { maxTokens: 1000, caps, refused });
+    const call = meter.send(request as never);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const hold = Math.ceil(JSON.stringify(request.body).length / 4) + 1000;
+    assert.equal((await usage(db)).month, hold, "the worst case is counted while the call runs");
+    release();
+    await call;
+    meter.onUsage({ inputTokens: 120, outputTokens: 30 });
+    await meter.settled();
+    assert.equal((await usage(db)).month, 150, "the real usage replaces the hold");
+
+    const failing = metered(db, async () => {
+      throw new Error("500 from the AI provider");
+    }, { maxTokens: 1000, caps, refused });
+    await assert.rejects(failing.send(request as never), /500/);
+    await failing.settled();
+    assert.equal((await usage(db)).month, 150, "a failed call gives its hold back");
+    const [row] = await db.select().from(m.db.assistantUsage).where(sql`"month" = ${m.guard.monthOf()}`);
+    assert.equal(row?.calls, 1);
+
+    const full = metered(db, async () => ({}), { maxTokens: 1000, caps: { month: 100, day: 0 }, refused });
+    await assert.rejects(full.send(request as never), /^Error: quota$/);
   });
 
   test("the first save of the settings on an empty table, then again, with its audit row", async () => {

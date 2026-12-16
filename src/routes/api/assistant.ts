@@ -5,7 +5,7 @@ import { dict } from "@/content/dictionary";
 import { DEFAULT_LANG, getPlugin, LANGS } from "@/content/registry";
 import { aiConfig, aiSend } from "@/lib/assistant/ai";
 import { docsKnowledge, docsTools } from "@/lib/assistant/docs-tools";
-import { PASS_COOKIE, PASS_SECONDS, RateLimiter, allow, chargeTokens, clientIp, dailyCap, issuePass, readCapped, recordQuotaHit, sameOrigin, usedToday, usedTokens, validPass, verifyTurnstile } from "@/lib/assistant/guard";
+import { PASS_COOKIE, PASS_SECONDS, RateLimiter, allow, capReached, clientIp, dailyCap, issuePass, metered, readCapped, recordQuotaHit, sameOrigin, usage, validPass, verifyTurnstile } from "@/lib/assistant/guard";
 import { db } from "@/lib/db";
 
 /**
@@ -21,13 +21,6 @@ const MAX_STEPS = 6;
 const perMinute = new RateLimiter(10, 60_000);
 const perDay = new RateLimiter(50, 24 * 60 * 60_000);
 
-/** This month's tokens. */
-const spent = () => usedTokens(db);
-/** True once today's global cap is spent (the monthly cap is checked separately). */
-async function dayFull(monthly: number): Promise<boolean> {
-  const cap = dailyCap(monthly);
-  return cap > 0 && (await usedToday(db)) >= cap;
-}
 const quotaHit = () => recordQuotaHit(db).catch((error: unknown) => console.error("assistant quota hit not recorded", error));
 
 type ErrorCode = "off" | "origin" | "json" | "rate" | "challenge" | "too_large" | "bad_request" | "quota" | "daily";
@@ -77,13 +70,12 @@ async function turn({ request }: { request: Request }) {
   } catch {
     return fail(400, "bad_request");
   }
-  if ((await spent()) >= config.monthlyTokens) {
+  // A quick no before streaming; each model call then holds its tokens under the caps (metered).
+  const caps = { month: config.monthlyTokens, day: dailyCap(config.monthlyTokens) };
+  const full = capReached(await usage(db), caps);
+  if (full) {
     await quotaHit();
-    return fail(429, "quota");
-  }
-  if (await dayFull(config.monthlyTokens)) {
-    await quotaHit();
-    return fail(429, "daily");
+    return fail(429, full);
   }
 
   const url = new URL(request.url);
@@ -93,29 +85,15 @@ async function turn({ request }: { request: Request }) {
   const text = dict.assistant;
   const system = assistantSystemPrompt({ product: "Exylia Docs", knowledge: docsKnowledge(lang, plugin), user: "An anonymous visitor of the public documentation site. They are not signed in and have no workspace: you only read the docs for them.", locale: lang });
 
-  // Charges still on their way count before the next call is allowed.
-  const charges: Promise<void>[] = [];
+  const meter = metered(db, aiSend(config), { maxTokens: config.model.maxTokens, caps, refused: (reason) => new Error(reason === "quota" ? text.quota[lang] : text.daily[lang]) });
   const events = runAssistant({
     ...parsed,
     model: config.model,
     system,
     tools: docsTools(lang),
-    send: aiSend(config),
+    send: meter.send,
     maxSteps: MAX_STEPS,
-    beforeCall: async () => {
-      await Promise.all(charges);
-      if ((await spent()) >= config.monthlyTokens) {
-        await quotaHit();
-        throw new Error(text.quota[lang]);
-      }
-      if (await dayFull(config.monthlyTokens)) {
-        await quotaHit();
-        throw new Error(text.daily[lang]);
-      }
-    },
-    onUsage: (used) => {
-      charges.push(chargeTokens(db, used.inputTokens + used.outputTokens).catch((error: unknown) => console.error("assistant usage not charged", error)));
-    },
+    onUsage: meter.onUsage,
   });
   const response = assistantStream(publicErrors(events, { quota: text.quota[lang], daily: text.daily[lang], steps: text.steps[lang], failed: text.failed[lang] }));
   if (pass) response.headers.append("set-cookie", `${PASS_COOKIE}=${pass}; Path=/api/assistant; Max-Age=${PASS_SECONDS}; HttpOnly; SameSite=Strict${url.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https" ? "; Secure" : ""}`);
