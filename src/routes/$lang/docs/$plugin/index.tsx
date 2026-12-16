@@ -3,7 +3,7 @@ import { PluginOverview } from "@/components/docs/PluginOverview";
 import { MobileNav } from "@/components/docs/Sidebar";
 import { LANGS, toLang, type Lang } from "@/content/registry";
 import { useDict } from "@/content/useDict";
-import { seo } from "@/seo";
+import { MISSING, seo } from "@/seo";
 import type { PluginCard } from "@/server/docs";
 
 const layout = getRouteApi("/$lang/docs/$plugin");
@@ -12,7 +12,7 @@ const layout = getRouteApi("/$lang/docs/$plugin");
 export const Route = createFileRoute("/$lang/docs/$plugin/")({
   head: ({ params, matches }) => {
     const nav = matches.find((m) => (m.routeId as string) === "/$lang/docs/$plugin")?.loaderData as { plugin: PluginCard } | undefined;
-    if (!nav) return {};
+    if (!nav) return MISSING;
     const lang = toLang(params.lang);
     return seo({
       lang,

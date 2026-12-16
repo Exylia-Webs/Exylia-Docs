@@ -9,7 +9,7 @@ import { Toc } from "@/components/docs/Toc";
 import { useDict } from "@/content/useDict";
 import { SITE, toLang, type Lang } from "@/content/registry";
 import type { DocMeta } from "@/lib/docs";
-import { seo } from "@/seo";
+import { MISSING, seo } from "@/seo";
 import { getDocPage, type PluginCard } from "@/server/docs";
 
 const layout = getRouteApi("/$lang/docs/$plugin");
@@ -26,7 +26,7 @@ export const Route = createFileRoute("/$lang/docs/$plugin/$slug")({
   staleTime: Number.POSITIVE_INFINITY,
   head: ({ loaderData, params, matches }) => {
     const plugin = matches.find((m) => (m.routeId as string) === "/$lang/docs/$plugin")?.loaderData as { plugin: PluginCard } | undefined;
-    if (!loaderData || !plugin) return {};
+    if (!loaderData || !plugin) return MISSING;
     const { doc, paths } = loaderData;
     return seo({
       lang: toLang(params.lang),

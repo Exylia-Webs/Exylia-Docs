@@ -48,3 +48,6 @@ export function seo({
     ],
   };
 }
+
+/** The head of a page that turned out not to exist (its loader threw notFound): a title, never indexed. */
+export const MISSING = { meta: [{ title: "404 — Exylia Docs" }, { name: "robots", content: "noindex" }] };
