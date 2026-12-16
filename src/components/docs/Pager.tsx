@@ -1,6 +1,6 @@
-import Link from "next/link";
+import { IntentLink as Link } from "@exylia-webs/ui";
 import type { DocMeta } from "@/lib/docs";
-import { dict } from "@/content/dictionary";
+import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
 const Arrow = ({ back = false }: { back?: boolean }) => (
@@ -17,8 +17,9 @@ const Kbd = ({ children }: { children: React.ReactNode }) => (
 
 /** Previous / next in the reading order: the next page leads, with what it covers. */
 export function Pager({ previous, next, lang }: { previous: DocMeta | null; next: DocMeta | null; lang: Lang }) {
+  const d = useDict();
   if (!previous && !next) return null;
-  const href = (d: DocMeta) => `/${lang}/docs/${d.plugin}/${d.slug}`;
+  const href = (d: DocMeta) => `/${lang}/docs/${d.plugin}/${d.slug}/`;
 
   return (
     <nav className="mt-16">
@@ -30,7 +31,7 @@ export function Pager({ previous, next, lang }: { previous: DocMeta | null; next
           >
             <span className="flex items-center gap-2 text-ui-sm text-ink-3">
               <Arrow back />
-              {dict.docs.previous[lang]}
+              {d.docs.previous}
             </span>
             <span className="font-display text-ui-lg font-medium text-ink-2 transition-colors group-hover:text-ink">{previous.title}</span>
           </Link>
@@ -45,7 +46,7 @@ export function Pager({ previous, next, lang }: { previous: DocMeta | null; next
           >
             <span className="flex items-center justify-between gap-2 text-ui-sm text-ink-3">
               <span>
-                {dict.docs.next[lang]} · {next.group}
+                {d.docs.next} · {next.group}
               </span>
               <span className="text-ink-2 transition-colors group-hover:text-ink">
                 <Arrow />
@@ -60,7 +61,7 @@ export function Pager({ previous, next, lang }: { previous: DocMeta | null; next
       <p className="mt-4 hidden items-center justify-end gap-1.5 text-ui-sm text-ink-3 lg:flex">
         <Kbd>←</Kbd>
         <Kbd>→</Kbd>
-        <span className="ml-1">{dict.docs.keysHint[lang]}</span>
+        <span className="ml-1">{d.docs.keysHint}</span>
       </p>
     </nav>
   );

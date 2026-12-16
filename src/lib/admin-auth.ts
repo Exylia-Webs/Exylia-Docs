@@ -2,10 +2,10 @@
 // HttpOnly cookie) for the ids in SUPER_ADMIN_DISCORD_IDS, then a random token in an HttpOnly
 // cookie with only its SHA-256 in AdminSession. Over HTTPS the `__Host-` prefix stops a sibling
 // *.exylia.net from planting either. The public docs and their assistant never read any of this.
+import "@tanstack/react-start/server-only";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
-import { cache } from "react";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { redirect } from "@tanstack/react-router";
+import { getCookie } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { SITE } from "@/content/registry";
 import { isSuperAdmin, parseIds } from "@exylia-webs/ui/admin/policy";
@@ -112,17 +112,20 @@ export type Admin = { discordId: string; username: string; avatarUrl: string | n
  * The signed-in super admin for this request, or null. The id is checked against the env list on
  * every request, so removing it from SUPER_ADMIN_DISCORD_IDS locks the account out at once.
  */
-export const currentAdmin = cache(async (): Promise<Admin | null> => {
-  const token = (await cookies()).get(adminCookie())?.value;
+export async function currentAdmin(): Promise<Admin | null> {
+  const token = getCookie(adminCookie());
   if (!token) return null;
   const session = await prisma.adminSession.findUnique({ where: { tokenHash: sha256(token) }, select: { discordId: true, username: true, avatarUrl: true, expiresAt: true, revokedAt: true } });
   if (!session || session.revokedAt || session.expiresAt.getTime() <= Date.now() || !allowed(session.discordId)) return null;
   return { discordId: session.discordId, username: session.username, avatarUrl: session.avatarUrl };
-});
+}
 
-/** For the admin layout, pages and every admin server action: signed-in super admin, or off to the login. */
+/**
+ * First line of every admin server function: the route guards only pick what the browser shows,
+ * a server function can be called directly. Signed out (or no longer listed) goes to the login.
+ */
 export async function requireAdmin(): Promise<Admin> {
   const admin = await currentAdmin();
-  if (!admin) redirect("/admin/login/");
+  if (!admin) throw redirect({ to: "/admin/login/" });
   return admin;
 }

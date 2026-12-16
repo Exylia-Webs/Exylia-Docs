@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 
 /**
@@ -78,7 +78,7 @@ export function KeyNav({ previous, next }: { previous?: string; next?: string })
       const t = e.target as HTMLElement;
       if (t.closest("input, textarea, select, [contenteditable=true]")) return;
       const href = e.key === "ArrowLeft" ? previous : e.key === "ArrowRight" ? next : undefined;
-      if (href) router.push(href);
+      if (href) void router.navigate({ href });
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);

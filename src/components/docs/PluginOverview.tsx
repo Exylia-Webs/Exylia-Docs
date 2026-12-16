@@ -1,10 +1,9 @@
-"use client";
-
-import Link from "next/link";
+import { IntentLink as Link } from "@exylia-webs/ui";
 import { m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
 import type { NavSection } from "@/lib/docs";
-import type { Lang, Plugin } from "@/content/registry";
-import { dict } from "@/content/dictionary";
+import type { Lang } from "@/content/registry";
+import type { PluginCard } from "@/server/docs";
+import { useDict } from "@/content/useDict";
 import { PluginBanner } from "@/components/PluginBanner";
 import { SITE } from "@/content/registry";
 import { ReadTick, useReadPages } from "./Reading";
@@ -24,28 +23,29 @@ export function PluginOverview({
   firstHref,
   lang,
 }: {
-  plugin: Plugin;
+  plugin: PluginCard;
   sections: NavSection[];
   firstHref: string;
   lang: Lang;
 }) {
+  const d = useDict();
   const flat = sections.flatMap((s) => s.pages);
   const pageCount = flat.length;
   const read = useReadPages(plugin.id);
   const done = flat.filter((p) => read.includes(p.id)).length;
   const resume = flat.find((p) => !read.includes(p.id));
   const quick = flat.filter((p) => QUICK.includes(p.id));
-  const f = dict.docs.facts;
+  const f = useDict().docs.facts;
   useLayoutEffect(arrived, []);
   const steps = sections[0]?.pages.slice(0, 3) ?? [];
 
   const facts = [
-    { label: f.version[lang], value: `v${plugin.version}` },
-    { label: f.minecraft[lang], value: plugin.minecraft },
-    { label: f.category[lang], value: plugin.category[lang] },
+    { label: f.version, value: `v${plugin.version}` },
+    { label: f.minecraft, value: plugin.minecraft },
+    { label: f.category, value: plugin.category },
   ];
 
-  const href = (page: { plugin: string; slug: string }) => `/${lang}/docs/${page.plugin}/${page.slug}`;
+  const href = (page: { plugin: string; slug: string }) => `/${lang}/docs/${page.plugin}/${page.slug}/`;
   const arrow = (
     <svg className="dp-arrow" viewBox="0 0 16 16" fill="none" aria-hidden>
       <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -57,8 +57,8 @@ export function PluginOverview({
       <header className="dp-hero">
         {/* Ambient light: the banner itself, blurred, glowing out from behind it. */}
         <div className="relative mb-10">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/_next/image/?url=${encodeURIComponent(plugin.banner)}&w=256&q=40`} alt="" aria-hidden className="ambient pointer-events-none absolute inset-0 -z-[1] h-full w-full object-cover" />
+          {/* The banner already loading above (same URL, one download), blurred by .ambient. */}
+          <img src={plugin.banner} alt="" aria-hidden className="ambient pointer-events-none absolute inset-0 -z-[1] h-full w-full object-cover" />
           <div style={{ viewTransitionName: BANNER_MORPH }}>
             <PluginBanner
               plugin={plugin}
@@ -71,21 +71,21 @@ export function PluginOverview({
         </div>
 
         <h1 className="disp dp-title">{plugin.name}</h1>
-        <p className="muted dp-lead">{plugin.summary[lang]}</p>
+        <p className="muted dp-lead">{plugin.summary}</p>
 
         <div className="dp-actions">
           <Link href={resume ? href(resume) : firstHref} className={landingButtonClass("accent", "lg", "dp-start")}>
-            <span className="truncate">{resume && done > 0 ? dict.docs.continue[lang].replace("{title}", resume.title) : dict.docs.start[lang]}</span>
+            <span className="truncate">{resume && done > 0 ? d.docs.continue.replace("{title}", resume.title) : d.docs.start}</span>
             {arrow}
           </Link>
           {(plugin.purchase ?? plugin.download) && (
             <a href={plugin.purchase ?? plugin.download} target="_blank" rel="noopener noreferrer" className={landingButtonClass("paper", "lg")}>
-              {(plugin.purchase ? dict.docs.buy : dict.docs.download)[lang]}
+              {(plugin.purchase ? d.docs.buy : d.docs.download)}
               <span aria-hidden>↗</span>
             </a>
           )}
           <a href={SITE.discord} target="_blank" rel="noopener noreferrer" className={landingButtonClass("ghost", "lg")}>
-            {dict.docs.support[lang]}
+            {d.docs.support}
             <span aria-hidden>↗</span>
           </a>
         </div>
@@ -95,8 +95,8 @@ export function PluginOverview({
             <span style={{ width: `${(done / pageCount) * 100}%` }} />
           </span>
           {done === pageCount
-            ? dict.docs.allRead[lang]
-            : (done > 0 ? dict.docs.progress : dict.docs.progressNone)[lang].replace("{n}", String(done)).replace("{total}", String(pageCount))}
+            ? d.docs.allRead
+            : (done > 0 ? d.docs.progress : d.docs.progressNone).replace("{n}", String(done)).replace("{total}", String(pageCount))}
         </div>
 
         <AskPlugin name={plugin.name} lang={lang} />
@@ -113,7 +113,7 @@ export function PluginOverview({
 
       {steps.length === 3 && (
         <section className="dp-sec">
-          <LandingHead title={dict.docs.stepsTitle[lang].replace(/\*/g, "")} lead={dict.docs.stepsLead[lang]} />
+          <LandingHead title={d.docs.stepsTitle.replace(/\*/g, "")} lead={d.docs.stepsLead} />
           <LandingBento>
             {steps.map((page, i) => (
               <LandingTile key={page.slug} index={i} span={4} spanMid={4} hue={i === 2 ? "ink" : "paper"} kicker={String(i + 1).padStart(2, "0")} title={page.title}>
@@ -128,7 +128,7 @@ export function PluginOverview({
       {flat.some((p) => p.fresh) && (
         <section className="dp-sec">
           <div className="tile h-sunk dp-fresh">
-            <p className="k">{dict.docs.news[lang].replace("{v}", plugin.version)}</p>
+            <p className="k">{d.docs.news.replace("{v}", plugin.version)}</p>
             <ul>
               {flat
                 .filter((p) => p.fresh)
@@ -147,7 +147,7 @@ export function PluginOverview({
 
       {quick.length > 0 && (
         <section className="dp-sec">
-          <p className="k muted">{dict.docs.quick[lang]}</p>
+          <p className="k muted">{d.docs.quick}</p>
           <div className="dp-chips">
             {quick.map((page) => (
               <Link key={page.slug} href={href(page)} className={landingButtonClass("paper", "sm")}>
@@ -166,7 +166,7 @@ export function PluginOverview({
             <section key={section.label} className="tile h-paper dp-chap">
               <div>
                 <p className="k l-kick">
-                  {dict.docs.chapter[lang]} {String(si + 1).padStart(2, "0")}
+                  {d.docs.chapter} {String(si + 1).padStart(2, "0")}
                 </p>
                 <h2 className="disp dp-chap-title">
                   {section.label}

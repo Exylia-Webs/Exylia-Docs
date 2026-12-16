@@ -1,12 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { serialize } from "next-mdx-remote/serialize";
-import remarkGfm from "remark-gfm";
 import { getAllDocParams, readDoc } from "./docs";
+import { compileMdx } from "./mdx.server";
 import { readPluginData, type DataKind } from "./plugin-data";
 
 /**
- * Every page in the registry exists, compiles as MDX, links only to pages that exist, and every
+ * Every page in the registry exists, compiles as MDX the way the build does (mdx.server.ts), links only to pages that exist, and every
  * `<Commands />`/`<Permissions />`/`<Placeholders />` has rows in `data.json`.
  * `DOCS_PLUGIN=exyliaffa bun run test` checks one plugin (the whole site takes a while).
  */
@@ -24,7 +23,7 @@ test("docs pages compile, link to real pages and find their data", async () => {
       continue;
     }
     try {
-      await serialize(doc.body, { mdxOptions: { remarkPlugins: [remarkGfm] } });
+      await compileMdx(doc.body, lang, plugin, where);
     } catch (e) {
       problems.push(`${where}: ${(e as Error).message.split("\n")[0]}`);
     }

@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, type KeyboardEvent, type ReactNode } from "react";
-import { dict } from "@/content/dictionary";
+import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
 /** Set by `CodeBlock`, so the `<code>` inside a fenced block stays untouched. */
@@ -22,6 +22,7 @@ export function CopyableCode({
   value: string;
   lang: Lang;
 }) {
+  const d = useDict();
   const insidePre = useContext(InsidePre);
   const [copied, setCopied] = useState(false);
 
@@ -55,8 +56,8 @@ export function CopyableCode({
       data-copied={copied ? "" : undefined}
       role="button"
       tabIndex={0}
-      title={copied ? dict.docs.copied[lang] : dict.docs.copyValue[lang]}
-      aria-label={`${dict.docs.copyValue[lang]}: ${value}`}
+      title={copied ? d.docs.copied : d.docs.copyValue}
+      aria-label={`${d.docs.copyValue}: ${value}`}
       onClick={copy}
       onKeyDown={onKeyDown}
     >

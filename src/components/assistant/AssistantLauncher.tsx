@@ -1,11 +1,10 @@
 "use client";
 
-import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import type { Lang } from "@/content/registry";
 
-/** The panel's code only downloads once the server says the assistant is on. */
-const DocsAssistant = dynamic(() => import("./DocsAssistant"), { ssr: false, loading: () => null });
+// The panel's code and strings load only when the server has the assistant on.
+const DocsAssistant = lazy(() => import("./DocsAssistant"));
 
 type Status = { enabled: true; turnstileSiteKey: string | null };
 
@@ -14,7 +13,7 @@ let status: Promise<Status | null> | undefined;
 
 function loadStatus(): Promise<Status | null> {
   status ??= fetch("/api/assistant/")
-    .then((response) => (response.ok ? (response.json() as Promise<Status>) : null))
+    .then((r) => (r.ok ? (r.json() as Promise<Status>) : null))
     .catch(() => null);
   return status;
 }
@@ -42,5 +41,9 @@ export const askAssistant = (message: string) => window.dispatchEvent(new Custom
 export function AssistantLauncher({ lang, plugin, pluginName }: { lang: Lang; plugin?: string; pluginName?: string }) {
   const state = useAssistantStatus();
   if (!state?.enabled) return null;
-  return <DocsAssistant lang={lang} plugin={plugin} pluginName={pluginName} turnstileSiteKey={state.turnstileSiteKey} />;
+  return (
+    <Suspense fallback={null}>
+      <DocsAssistant lang={lang} plugin={plugin} pluginName={pluginName} turnstileSiteKey={state.turnstileSiteKey} />
+    </Suspense>
+  );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import { AnimatePresence, m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useLocation } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ownWheel } from "@exylia-webs/ui";
+import { IntentLink as Link, ownWheel } from "@exylia-webs/ui";
 import type { NavSection } from "@/lib/docs";
-import { groupByCategory, type Lang, type Plugin } from "@/content/registry";
-import { dict } from "@/content/dictionary";
+import type { Lang } from "@/content/registry";
+import { getPluginList, type PluginCard, type SwitcherGroup } from "@/server/docs";
+import { useDict } from "@/content/useDict";
 import { PluginBanner } from "@/components/PluginBanner";
 import { ReadTick, useReadPages } from "./Reading";
 
@@ -15,9 +15,25 @@ const EASE = [0.16, 1, 0.3, 1] as const;
 
 /* ---------------- Plugin switcher ---------------- */
 
-function PluginSwitcher({ current, lang }: { current: Plugin; lang: Lang }) {
+/** One request per language per page load, started on hover or focus so the list is there by the click. */
+const lists = new Map<Lang, Promise<SwitcherGroup[]>>();
+function loadList(lang: Lang) {
+  let list = lists.get(lang);
+  if (!list) {
+    list = getPluginList({ data: { lang } });
+    list.catch(() => lists.delete(lang));
+    lists.set(lang, list);
+  }
+  return list;
+}
+
+function PluginSwitcher({ current, lang }: { current: PluginCard; lang: Lang }) {
+  const d = useDict();
   const [open, setOpen] = useState(false);
-  const groups = groupByCategory();
+  const [groups, setGroups] = useState<SwitcherGroup[]>([]);
+  const warm = () => {
+    loadList(lang).then(setGroups, () => {});
+  };
 
   useEffect(() => {
     if (!open) return;
@@ -29,7 +45,12 @@ function PluginSwitcher({ current, lang }: { current: Plugin; lang: Lang }) {
   return (
     <div className="relative" onClick={(e) => e.stopPropagation()}>
       <button
-        onClick={() => setOpen((o) => !o)}
+        onPointerEnter={warm}
+        onFocus={warm}
+        onClick={() => {
+          warm();
+          setOpen((o) => !o);
+        }}
         className="group flex w-full items-center gap-3 rounded-lg border border-line bg-hover p-2 text-left transition-colors hover:border-line-2 hover:bg-hover"
       >
         <PluginBanner plugin={current} rounded="rounded-md" className="h-9 w-[72px] shrink-0" sizes="144px" />
@@ -63,9 +84,9 @@ function PluginSwitcher({ current, lang }: { current: Plugin; lang: Lang }) {
           >
             {groups.map((group) => (
               <div key={group.key} className="mb-1 last:mb-0">
-                <p className="eyebrow px-2 pb-1.5 pt-2">{group.label[lang]}</p>
+                <p className="eyebrow px-2 pb-1.5 pt-2">{group.label}</p>
                 {group.plugins.map((p) => {
-                  const ready = p.nav.length > 0;
+                  const ready = p.ready;
                   const active = p.id === current.id;
                   const content = (
                     <>
@@ -84,7 +105,7 @@ function PluginSwitcher({ current, lang }: { current: Plugin; lang: Lang }) {
                           {p.name}
                         </span>
                         <span className="block truncate text-ui-xs text-ink-3">
-                          {ready ? `v${p.version}` : dict.docs.soon[lang]}
+                          {ready ? `v${p.version}` : d.docs.soon}
                         </span>
                       </span>
                       {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />}
@@ -94,7 +115,7 @@ function PluginSwitcher({ current, lang }: { current: Plugin; lang: Lang }) {
                     active ? "bg-sunk" : "hover:bg-hover"
                   }`;
                   return ready ? (
-                    <Link key={p.id} href={`/${lang}/docs/${p.id}`} onClick={() => setOpen(false)} className={shell}>
+                    <Link key={p.id} href={`/${lang}/docs/${p.id}/`} onClick={() => setOpen(false)} className={shell}>
                       {content}
                     </Link>
                   ) : (
@@ -123,7 +144,7 @@ function NavTree({
   lang: Lang;
   onNavigate?: () => void;
 }) {
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (l) => l.pathname });
   const read = useReadPages(sections[0]?.pages[0]?.plugin ?? "");
 
   return (
@@ -148,8 +169,8 @@ function NavTree({
           </p>
           <ul className="flex flex-col border-l hair">
             {section.pages.map((page) => {
-              const href = `/${lang}/docs/${page.plugin}/${page.slug}`;
-              const active = pathname === href || pathname === `${href}/`;
+              const href = `/${lang}/docs/${page.plugin}/${page.slug}/`;
+              const active = pathname === href || `${pathname}/` === href;
               return (
                 <li key={page.slug} className="relative">
                   {active && (
@@ -192,7 +213,7 @@ export function Sidebar({
   sections,
   lang,
 }: {
-  plugin: Plugin;
+  plugin: PluginCard;
   sections: NavSection[];
   lang: Lang;
 }) {
@@ -212,13 +233,13 @@ export function MobileNav({
   title,
   lang,
 }: {
-  plugin: Plugin;
+  plugin: PluginCard;
   sections: NavSection[];
   title: string;
   lang: Lang;
 }) {
   const [open, setOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = useLocation({ select: (l) => l.pathname });
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {

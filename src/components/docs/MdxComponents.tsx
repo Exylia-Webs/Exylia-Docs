@@ -1,14 +1,15 @@
-import Link from "next/link";
-import type { ReactNode } from "react";
+import { IntentLink as Link } from "@exylia-webs/ui";
+import { lazy, Suspense, type ReactNode } from "react";
 import { CodeBlock } from "./CodeBlock";
 import { InlineCode } from "./InlineCode";
-import { AiPrompt } from "./AiPrompt";
 import { LiveTable } from "./LiveTable";
-import { PreviewLink, type Preview } from "./PreviewLink";
-import { getPlugin, type Lang } from "@/content/registry";
-import { readDoc } from "@/lib/docs";
-import { dict } from "@/content/dictionary";
-import { dataTable, type DataKind } from "@/lib/plugin-data";
+import { PreviewLink } from "./PreviewLink";
+import type { Lang } from "@/content/registry";
+import type { PromptId } from "@/content/aiPrompts";
+import { useDict } from "@/content/useDict";
+
+/** On six pages only, with its whole prompt catalogue: its own chunk. */
+const AiPrompt = lazy(() => import("./AiPrompt").then((m) => ({ default: m.AiPrompt })));
 
 /* ---------------- Callout ---------------- */
 
@@ -99,7 +100,7 @@ export function Card({
   href?: string;
   children?: ReactNode;
 }) {
-  // Cards are written in MDX with language-less hrefs; MdxLink prefixes them.
+  // Cards are written in MDX with language-less hrefs; the compiler (lib/mdx.server.ts) prefixes them.
   const body = (
     <>
       <span className="pointer-events-none absolute right-0 top-0 h-0 w-0 border-r-2 border-t-2 border-accent/0 transition-all duration-300 group-hover:h-4 group-hover:w-4 group-hover:border-accent/50" />
@@ -140,7 +141,7 @@ export function Steps({ children }: { children: ReactNode }) {
 export function Step({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="relative pb-6 pl-7 last:pb-0 [counter-increment:step]">
-      <span className="absolute -left-[13px] top-0 flex h-6 w-6 items-center justify-center rounded-full border border-line bg-canvas text-ui-xs font-medium tabular-nums text-ink-2 before:content-[counter(step)]" />
+      <span className="absolute -left-[13px] top-0 flex h-6 w-6 items-center justify-center rounded-md border border-line bg-canvas text-ui-xs font-medium tabular-nums text-ink-2 before:content-[counter(step)]" />
       <h4 className="!mt-0 font-display text-ui-lg font-medium leading-6 tracking-tightish text-ink">{title}</h4>
       <div className="prose-docs mt-1.5 text-ui-base">{children}</div>
     </div>
@@ -151,7 +152,7 @@ export function Step({ title, children }: { title: string; children: ReactNode }
 
 export function Badge({ children }: { children: ReactNode }) {
   return (
-    <span className="not-prose inline-flex items-center rounded-full border border-line bg-hover px-2.5 py-0.5 text-ui-sm text-ink-2">
+    <span className="not-prose inline-flex items-center rounded-md border border-line bg-hover px-2.5 py-0.5 text-ui-sm text-ink-2">
       {children}
     </span>
   );
@@ -200,27 +201,13 @@ export function Details({ title, children }: { title: string; children: ReactNod
   );
 }
 
-/** `<Commands />`, `<Permissions />`, `<Placeholders />`: rows from `content/<plugin>/data.json`. */
-function DataTable({ kind, plugin, lang, group, from }: { kind: DataKind; plugin: string; lang: Lang; group?: string; from?: string }) {
-  const table = dataTable(from ?? plugin, kind, lang, group);
-  if (!table) return null;
+/** `<Since v="1.5.0" />` after a heading or a key: the version that brought it. */
+function Since({ v }: { v: string }) {
+  const since = useDict().docs.since;
   return (
-    <LiveTable lang={lang}>
-      <table>
-        <thead>
-          <tr>{table.head.map((h) => <th key={h}>{h}</th>)}</tr>
-        </thead>
-        <tbody>
-          {table.rows.map((row, i) => (
-            <tr key={i}>
-              {row.map((cell, j) => (
-                <td key={j}>{typeof cell === "string" ? cell : <InlineCode lang={lang}>{cell.code}</InlineCode>}</td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </LiveTable>
+    <span className="not-prose ml-2 inline-block rounded-sm bg-accent/10 px-2 py-px align-middle text-ui-xs font-normal tracking-normal text-[color-mix(in_srgb,var(--accent)_50%,#fff)]">
+      {since.replace("{v}", v)}
+    </span>
   );
 }
 
@@ -239,30 +226,10 @@ function Anchored({ as: Tag, id, children }: { as: "h2" | "h3"; id?: string; chi
 }
 
 /**
- * Links inside MDX are written without a language, as `/docs/exyliaffa/arenas`.
- * Prefixing them here means the same file works in both languages and a
- * translator never has to remember to rewrite a path.
+ * The component map the compiled tree renders with. Links and card hrefs already carry the
+ * language (resolved at compile time); `DocLink` is a docs link with its preview resolved there too.
  */
-function withLang(href: string, lang: Lang): string {
-  return href.startsWith("/docs/") ? `/${lang}${href}` : href;
-}
-
-/** What a `/docs/<plugin>/<slug>#anchor` link points at, read from the page itself at build time. */
-function previewOf(href: string, lang: Lang): Preview | null {
-  const m = href.match(/^\/docs\/([^/#]+)\/([^/#]+)\/?(?:#(.+))?$/);
-  const doc = m && readDoc(m[1], lang, m[2]);
-  if (!m || !doc) return null;
-  return {
-    plugin: getPlugin(m[1])?.name ?? m[1],
-    group: doc.group,
-    title: doc.title,
-    section: m[3] ? doc.headings.find((h) => h.id === m[3])?.text : undefined,
-    description: doc.description,
-  };
-}
-
-export function createMdxComponents(lang: Lang, plugin: string) {
-  type DataProps = { group?: string; from?: string };
+export function createMdxComponents(lang: Lang) {
   return {
     pre: (props: { children?: ReactNode }) => <CodeBlock {...props} lang={lang} />,
     h2: (props: { id?: string; children?: ReactNode }) => <Anchored as="h2" {...props} />,
@@ -275,33 +242,27 @@ export function createMdxComponents(lang: Lang, plugin: string) {
     ),
     a: ({ href = "", ...props }: { href?: string; children?: ReactNode }) => {
       if (href.startsWith("#")) return <a href={href} {...props} />;
-      if (href.startsWith("/")) {
-        const preview = previewOf(href, lang);
-        return preview ? <PreviewLink href={withLang(href, lang)} preview={preview} {...props} /> : <Link href={withLang(href, lang)} {...props} />;
-      }
+      if (href.startsWith("/")) return <Link href={href} {...props} />;
       return <a href={href} target="_blank" rel="noopener noreferrer" {...props} />;
     },
-    /** `<Since v="1.5.0" />` after a heading or a key: the version that brought it. */
-    Since: ({ v }: { v: string }) => (
-      <span className="not-prose ml-2 inline-block rounded-full bg-accent/10 px-2 py-px align-middle text-ui-xs font-normal tracking-normal text-[color-mix(in_srgb,var(--accent)_50%,#fff)]">
-        {dict.docs.since[lang].replace("{v}", v)}
-      </span>
+    DocLink: ({ href, children, ...preview }: { href: string; plugin: string; group: string; title: string; section?: string; description: string; children?: ReactNode }) => (
+      <PreviewLink href={href} preview={preview}>
+        {children}
+      </PreviewLink>
     ),
+    Since,
     Callout,
     Cards,
-    Card: ({ href, ...rest }: { title: string; href?: string; children?: ReactNode }) => (
-      <Card {...rest} href={href ? withLang(href, lang) : undefined} />
-    ),
+    Card,
     Steps,
     Step,
     Badge,
     Field,
     Details,
-    Commands: (p: DataProps) => <DataTable kind="commands" plugin={plugin} lang={lang} {...p} />,
-    Permissions: (p: DataProps) => <DataTable kind="permissions" plugin={plugin} lang={lang} {...p} />,
-    Placeholders: (p: DataProps) => <DataTable kind="placeholders" plugin={plugin} lang={lang} {...p} />,
-    AiPrompt: (props: { id: Parameters<typeof AiPrompt>[0]["id"] }) => (
-      <AiPrompt {...props} lang={lang} />
+    AiPrompt: (props: { id: PromptId }) => (
+      <Suspense fallback={null}>
+        <AiPrompt {...props} lang={lang} />
+      </Suspense>
     ),
   };
 }

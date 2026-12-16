@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@exylia-webs/ui";
 import { AnimatePresence, m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
 import { promptText, type PromptId } from "@/content/aiPrompts";
-import { dict } from "@/content/dictionary";
+import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
 function Sparkle({ className, d }: { className: string; d: string }) {
@@ -19,6 +19,7 @@ function Sparkle({ className, d }: { className: string; d: string }) {
  * what reaches the clipboard is byte for byte what the compiler documents.
  */
 export function AiPrompt({ id, lang = "en" }: { id: PromptId; lang?: Lang }) {
+  const d = useDict();
   const [idea, setIdea] = useState("");
   const [copied, setCopied] = useState(false);
   const [open, setOpen] = useState(false);
@@ -80,13 +81,13 @@ export function AiPrompt({ id, lang = "en" }: { id: PromptId; lang?: Lang }) {
               d="M11.6 10.4l.4 1.1 1.1.4-1.1.4-.4 1.1-.4-1.1-1.1-.4 1.1-.4.4-1.1z"
             />
           </svg>
-          {dict.ai.kicker[lang]}
+          {d.ai.kicker}
         </span>
         <h3 className="mt-2 font-display text-ui-xl font-medium tracking-tightish text-ink">
-          {dict.ai.title[lang]}
+          {d.ai.title}
         </h3>
         <p className="mt-1.5 max-w-xl text-ui-base leading-relaxed text-ink-3">
-          {dict.ai.lead[lang]}
+          {d.ai.lead}
         </p>
 
         <textarea
@@ -99,7 +100,7 @@ export function AiPrompt({ id, lang = "en" }: { id: PromptId; lang?: Lang }) {
           }}
           rows={3}
           spellCheck={false}
-          placeholder={dict.ai.placeholder[lang]}
+          placeholder={d.ai.placeholder}
           className="mt-5 block max-h-64 w-full resize-none rounded-xl border border-line bg-canvas/50 px-4 py-3.5 text-ui-base leading-relaxed text-ink outline-none transition-all duration-300 placeholder:text-ink-3 focus:border-accent/55 focus:bg-canvas/70 focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_10%,transparent)]"
         />
 
@@ -121,8 +122,8 @@ export function AiPrompt({ id, lang = "en" }: { id: PromptId; lang?: Lang }) {
                 className={`h-1.5 w-1.5 rounded-full ${ready ? "bg-accent" : "bg-sunk"}`}
               />
               {ready
-                ? `${dict.ai.ready[lang]} · ${lines.toLocaleString(locale)} ${dict.ai.lines[lang]}`
-                : dict.ai.hint[lang]}
+                ? `${d.ai.ready} · ${lines.toLocaleString(locale)} ${d.ai.lines}`
+                : d.ai.hint}
             </m.span>
           </AnimatePresence>
 
@@ -145,7 +146,7 @@ export function AiPrompt({ id, lang = "en" }: { id: PromptId; lang?: Lang }) {
                   <svg className="h-4 w-4 text-accent-ink" viewBox="0 0 16 16" fill="none">
                     <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
-                  {dict.ai.copied[lang]}
+                  {d.ai.copied}
                 </m.span>
               ) : (
                 <m.span
@@ -160,7 +161,7 @@ export function AiPrompt({ id, lang = "en" }: { id: PromptId; lang?: Lang }) {
                     <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" strokeWidth="1.4" />
                     <path d="M10.5 3.6A1.6 1.6 0 009 2.5H4.6A2.1 2.1 0 002.5 4.6V9c0 .7.45 1.3 1.1 1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
                   </svg>
-                  {dict.ai.copy[lang]}
+                  {d.ai.copy}
                 </m.span>
               )}
             </AnimatePresence>
@@ -170,7 +171,7 @@ export function AiPrompt({ id, lang = "en" }: { id: PromptId; lang?: Lang }) {
 
       <div className="flex items-center justify-end border-t border-accent/15 px-6 py-3">
         <Button variant="ghost" size="xs" onClick={() => setOpen((v) => !v)}>
-          {open ? dict.ai.hide[lang] : dict.ai.show[lang]}
+          {open ? d.ai.hide : d.ai.show}
           <svg
             className={`h-3 w-3 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
             viewBox="0 0 16 16"

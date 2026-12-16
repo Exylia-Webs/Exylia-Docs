@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { dict } from "@/content/dictionary";
+import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 import { slugify } from "@/lib/slug";
 
@@ -18,7 +18,7 @@ export function LiveTable({ children, lang }: { children: ReactNode; lang: Lang 
   const [rows, setRows] = useState<HTMLTableRowElement[]>([]);
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(0);
-  const t = dict.docs;
+  const t = useDict().docs;
 
   useEffect(() => {
     const root = ref.current;
@@ -35,7 +35,7 @@ export function LiveTable({ children, lang }: { children: ReactNode; lang: Lang 
       const anchor = document.createElement("a");
       anchor.href = `#${row.id}`;
       anchor.className = "row-anchor";
-      anchor.setAttribute("aria-label", `${t.rowLink[lang]}: ${key}`);
+      anchor.setAttribute("aria-label", `${t.rowLink}: ${key}`);
       anchor.textContent = "#";
       first.append(anchor);
     }
@@ -43,7 +43,7 @@ export function LiveTable({ children, lang }: { children: ReactNode; lang: Lang 
       code.classList.add("copyable");
       code.tabIndex = 0;
       code.setAttribute("role", "button");
-      code.title = t.copyValue[lang];
+      code.title = t.copyValue;
     }
 
     const target = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
@@ -56,10 +56,10 @@ export function LiveTable({ children, lang }: { children: ReactNode; lang: Lang 
         return;
       }
       code.setAttribute("data-copied", "");
-      code.title = t.copied[lang];
+      code.title = t.copied;
       setTimeout(() => {
         code.removeAttribute("data-copied");
-        code.title = t.copyValue[lang];
+        code.title = t.copyValue;
       }, 1400);
     };
     /* Chips that are already CopyableCode handle themselves; only the plain ones are ours. */
@@ -110,18 +110,18 @@ export function LiveTable({ children, lang }: { children: ReactNode; lang: Lang 
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && setQuery("")}
-              placeholder={t.filterRows[lang]}
-              aria-label={t.filterRows[lang]}
+              placeholder={t.filterRows}
+              aria-label={t.filterRows}
               className="w-full bg-transparent text-base text-ink placeholder:text-ink-3 focus:outline-none sm:text-ui-sm"
             />
           </label>
           <span className="text-ui-sm tabular-nums text-ink-3">
-            {query ? t.rowsShown[lang].replace("{n}", String(shown)).replace("{total}", String(rows.length)) : t.rowsTotal[lang].replace("{n}", String(rows.length))}
+            {query ? t.rowsShown.replace("{n}", String(shown)).replace("{total}", String(rows.length)) : t.rowsTotal.replace("{n}", String(rows.length))}
           </span>
         </div>
       )}
       <div className="table-wrap">{children}</div>
-      {query && shown === 0 && <p className="not-prose py-4 text-ui-sm text-ink-3">{t.noRows[lang]}</p>}
+      {query && shown === 0 && <p className="not-prose py-4 text-ui-sm text-ink-3">{t.noRows}</p>}
     </div>
   );
 }

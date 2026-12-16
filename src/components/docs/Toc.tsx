@@ -4,7 +4,7 @@ import { m, useMotionValue, useSpring } from "motion/react"; // domain animation
 import { useEffect, useState } from "react";
 import { ownWheel } from "@exylia-webs/ui";
 import type { Heading } from "@/lib/docs";
-import { dict } from "@/content/dictionary";
+import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
 /**
@@ -12,6 +12,7 @@ import type { Lang } from "@/content/registry";
  * rail that fills as the article is read, and the minutes left to the end.
  */
 export function Toc({ headings, minutes, lang }: { headings: Heading[]; minutes: number; lang: Lang }) {
+  const t = useDict().docs;
   const [active, setActive] = useState<string>("");
   const [left, setLeft] = useState(minutes);
   const progress = useMotionValue(0);
@@ -55,11 +56,10 @@ export function Toc({ headings, minutes, lang }: { headings: Heading[]; minutes:
   }, [headings]);
 
   if (headings.length === 0) return null;
-  const t = dict.docs;
 
   return (
     <aside ref={ownWheel} className="sticky top-[124px] hidden max-h-[calc(100vh-9.75rem)] w-[220px] shrink-0 overflow-y-auto scroll-thin pb-16 xl:block 2xl:w-[260px]">
-      <p className="eyebrow mb-4">{t.onThisPage[lang]}</p>
+      <p className="eyebrow mb-4">{t.onThisPage}</p>
       <div className="relative">
         <span className="absolute bottom-0 left-0 top-0 w-px bg-sunk" />
         <m.span
@@ -93,9 +93,9 @@ export function Toc({ headings, minutes, lang }: { headings: Heading[]; minutes:
       </div>
 
       <div className="mt-6 flex items-center justify-between border-t border-line pt-4 text-ui-sm text-ink-3">
-        <span>{left > 0 ? t.minutesLeft[lang].replace("{n}", String(left)) : t.done[lang]}</span>
+        <span>{left > 0 ? t.minutesLeft.replace("{n}", String(left)) : t.done}</span>
         <a href="#top" onClick={(e) => (e.preventDefault(), scrollTo({ top: 0, behavior: "smooth" }))} className="transition-colors hover:text-ink">
-          {t.toTop[lang]} ↑
+          {t.toTop} ↑
         </a>
       </div>
     </aside>

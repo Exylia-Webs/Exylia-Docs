@@ -5,13 +5,14 @@
  * Exylia app), read-only, with the docs' copy. The turn runs on `/api/assistant/` (`runAssistant` +
  * `assistantStream` from @exylia-webs/ui/assistant) behind a Turnstile check.
  *
- * Its sheet portals into the wrapper below. next-intl is given only here, with the `ui` strings.
+ * Its sheet portals into the wrapper below. The page carries only a few `ui` namespaces; the panel
+ * gets this language's whole catalogue (loaded with this chunk) with the docs' own assistant copy.
  */
 import type { AssistantBody } from "@exylia-webs/ui/assistant/panel";
 import { AssistantLauncher } from "@exylia-webs/ui/assistant/launcher";
-import { uiMessages } from "@exylia-webs/ui/messages";
-import { NextIntlClientProvider } from "next-intl";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { loadUiMessages } from "@exylia-webs/ui/messages/load";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { IntlProvider } from "use-intl";
 import { dict } from "@/content/dictionary";
 import type { Lang } from "@/content/registry";
 
@@ -105,6 +106,12 @@ function useTurnstile(siteKey: string | null) {
   return { box, get };
 }
 
+const catalogues = new Map<Lang, ReturnType<typeof loadUiMessages>>();
+const catalogue = (lang: Lang) => {
+  if (!catalogues.has(lang)) catalogues.set(lang, loadUiMessages(lang));
+  return catalogues.get(lang)!;
+};
+
 const COPY = ["open", "title", "newChat", "messages", "placeholder", "send", "hint", "emptyTitle", "empty", "suggestions", "you", "thinking", "retry", "failed"] as const;
 
 /** A refused turn as the stream the panel reads: one error event, shown with a Retry. */
@@ -115,10 +122,10 @@ export default function DocsAssistant({ lang, plugin, pluginName, turnstileSiteK
   const [scope, setScope] = useState<HTMLDivElement | null>(null);
   const turnstile = useTurnstile(turnstileSiteKey);
 
+  const ui = use(catalogue(lang));
   const messages = useMemo(() => {
-    const ui = uiMessages[lang] ?? uiMessages.en!;
     return { ui: { ...ui, assistant: { ...ui.assistant, ...Object.fromEntries(COPY.map((key) => [key, t[key][lang]])) } } };
-  }, [lang, t]);
+  }, [lang, t, ui]);
 
   const request = async (body: AssistantBody) => {
     const send = async (token: string | null) =>
@@ -140,12 +147,12 @@ export default function DocsAssistant({ lang, plugin, pluginName, turnstileSiteK
 
   return (
     <div ref={setScope} className="contents">
-      <NextIntlClientProvider locale={lang} messages={messages} timeZone="UTC">
+      <IntlProvider locale={lang} messages={messages} timeZone="UTC">
         <AssistantLauncher endpoint="/api/assistant/" request={request} storageKey={`exylia-docs-assistant:${lang}`} suggestions={suggestions} container={scope}>
           {/* Turnstile draws here only when Cloudflare needs the visitor to click. */}
           <div ref={turnstile.box} />
         </AssistantLauncher>
-      </NextIntlClientProvider>
+      </IntlProvider>
     </div>
   );
 }

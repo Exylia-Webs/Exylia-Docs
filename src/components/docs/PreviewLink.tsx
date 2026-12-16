@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@exylia-webs/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 export type Preview = { plugin: string; group: string; title: string; section?: string; description: string };

@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { CopyButton } from "@exylia-webs/ui";
 import { PreBoundary } from "./CopyableCode";
-import { dict } from "@/content/dictionary";
+import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
 /**
@@ -20,6 +20,7 @@ export function CodeBlock({
   children?: ReactNode;
   lang?: Lang;
 }) {
+  const d = useDict();
   const ref = useRef<HTMLPreElement>(null);
   const language = (props as Record<string, unknown>)["data-language"];
   const label = typeof language === "string" && language !== "text" && language !== "plaintext" ? language : null;
@@ -37,7 +38,7 @@ export function CodeBlock({
 
       <CopyButton
         iconOnly
-        label={dict.docs.copy[lang]}
+        label={d.docs.copy}
         value={() => ref.current?.innerText ?? ""}
         className="absolute right-2.5 top-2.5 opacity-0 transition-opacity duration-300 group-hover/code:opacity-100 focus-visible:opacity-100"
       />

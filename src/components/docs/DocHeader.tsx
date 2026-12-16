@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { IntentLink as Link } from "@exylia-webs/ui";
 import { m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
 import { useState } from "react";
-import { dict } from "@/content/dictionary";
+import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -33,7 +33,7 @@ export function DocHeader({
   total: number;
   markdown: string;
 }) {
-  const t = dict.docs;
+  const t = useDict().docs;
   return (
     <header className="pb-10">
       <m.div
@@ -42,20 +42,20 @@ export function DocHeader({
         transition={{ duration: 0.5, ease: EASE }}
         className="flex flex-wrap items-center gap-x-3 gap-y-2 text-ui-sm"
       >
-        <Link href={`/${lang}/docs/${plugin.id}`} className="text-ink-3 transition-colors hover:text-ink">
+        <Link href={`/${lang}/docs/${plugin.id}/`} className="text-ink-3 transition-colors hover:text-ink">
           {plugin.name}
         </Link>
         <span className="text-ink-3">/</span>
         <span className="text-accent-ink">{group}</span>
         {badge && (
-          <span className="rounded-full border border-accent/25 px-2 py-0.5 text-ui-xs text-accent-ink">
+          <span className="rounded-sm border border-accent/25 px-2 py-0.5 text-ui-xs text-accent-ink">
             {badge}
           </span>
         )}
         {updated && (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-ui-sm text-accent-ink">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-accent/10 px-2.5 py-0.5 text-ui-sm text-accent-ink">
             <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            {t.updatedIn[lang].replace("{v}", updated)}
+            {t.updatedIn.replace("{v}", updated)}
           </span>
         )}
       </m.div>
@@ -93,9 +93,9 @@ export function DocHeader({
               style={{ width: `${(index / total) * 100}%` }}
             />
           </span>
-          {t.pageOf[lang].replace("{i}", String(index)).replace("{n}", String(total))}
+          {t.pageOf.replace("{i}", String(index)).replace("{n}", String(total))}
         </span>
-        <span>{t.readTime[lang].replace("{n}", String(minutes))}</span>
+        <span>{t.readTime.replace("{n}", String(minutes))}</span>
         <CopyPage markdown={markdown} lang={lang} />
       </m.div>
 
@@ -112,11 +112,11 @@ export function DocHeader({
 /** The whole page as Markdown, ready to paste into an AI. */
 function CopyPage({ markdown, lang }: { markdown: string; lang: Lang }) {
   const [copied, setCopied] = useState(false);
-  const t = dict.docs;
+  const t = useDict().docs;
   return (
     <button
       type="button"
-      title={t.copyPageHint[lang]}
+      title={t.copyPageHint}
       onClick={async () => {
         try {
           await navigator.clipboard.writeText(markdown);
@@ -126,7 +126,7 @@ function CopyPage({ markdown, lang }: { markdown: string; lang: Lang }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 1600);
       }}
-      className={`ml-auto inline-flex h-7 items-center gap-1.5 rounded-full border px-3 transition-colors ${
+      className={`ml-auto inline-flex h-7 items-center gap-1.5 rounded-md border px-3 transition-colors ${
         copied ? "border-[#8fffc1]/30 text-[#8fffc1]" : "border-line text-ink-3 hover:border-line-2 hover:text-ink"
       }`}
     >
@@ -140,7 +140,7 @@ function CopyPage({ markdown, lang }: { markdown: string; lang: Lang }) {
           </>
         )}
       </svg>
-      {copied ? t.copied[lang] : t.copyPage[lang]}
+      {copied ? t.copied : t.copyPage}
     </button>
   );
 }

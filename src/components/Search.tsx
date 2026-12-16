@@ -2,11 +2,11 @@
 
 import { AnimatePresence, m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
 import { SearchInput } from "@exylia-webs/ui";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { IntentLink as Link } from "@exylia-webs/ui";
+import { useRouter } from "@tanstack/react-router";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { SearchEntry } from "@/lib/docs";
-import { dict } from "@/content/dictionary";
+import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
 export type Hit = SearchEntry & { score: number };
@@ -71,6 +71,7 @@ export function SearchDialog({
   open: boolean;
   onClose: () => void;
 }) {
+  const d = useDict();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
@@ -109,7 +110,7 @@ export function SearchDialog({
   const go = useCallback(
     (hit: Hit) => {
       onClose();
-      router.push(`/${lang}/docs/${hit.plugin}/${hit.slug}`);
+      void router.navigate({ href: `/${lang}/docs/${hit.plugin}/${hit.slug}/` });
     },
     [lang, onClose, router],
   );
@@ -161,33 +162,33 @@ export function SearchDialog({
                 onChange={setQuery}
                 debounceMs={0}
                 onKeyDown={onKeyDown}
-                placeholder={dict.search.placeholder[lang]}
+                placeholder={d.search.placeholder}
               />
             </div>
 
             <div className="max-h-[52vh] overflow-y-auto scroll-thin p-2">
               {query && !entries && (
                 <p className="px-3 py-8 text-center text-ui-sm text-ink-3 animate-pulse">
-                  {dict.search.loading[lang]}
+                  {d.search.loading}
                 </p>
               )}
 
               {query && entries && hits.length === 0 && (
                 <p className="px-3 py-8 text-center text-ui-sm text-ink-3">
-                  {dict.search.noResults[lang]} <span className="text-ink-2">{query}</span>
+                  {d.search.noResults} <span className="text-ink-2">{query}</span>
                 </p>
               )}
 
               {!query && (
                 <p className="px-3 py-8 text-center text-ui-sm text-ink-3">
-                  {dict.search.empty[lang]}
+                  {d.search.empty}
                 </p>
               )}
 
               {hits.map((hit, i) => (
                 <Link
                   key={`${hit.plugin}/${hit.slug}`}
-                  href={`/${lang}/docs/${hit.plugin}/${hit.slug}`}
+                  href={`/${lang}/docs/${hit.plugin}/${hit.slug}/`}
                   onClick={onClose}
                   onMouseEnter={() => setCursor(i)}
                   className={`relative block rounded-lg px-3 py-2.5 transition-colors ${
@@ -215,10 +216,10 @@ export function SearchDialog({
             </div>
 
             <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-ui-xs text-ink-3">
-              <span>↑↓ {dict.search.navigate[lang]}</span>
-              <span>↵ {dict.search.open[lang]}</span>
+              <span>↑↓ {d.search.navigate}</span>
+              <span>↵ {d.search.open}</span>
               <span className="ml-auto">
-                {entries ? `${entries.length} ${dict.search.pages[lang]}` : "…"}
+                {entries ? `${entries.length} ${d.search.pages}` : "…"}
               </span>
             </div>
           </m.div>
@@ -228,16 +229,4 @@ export function SearchDialog({
   );
 }
 
-/** Opens the dialog, and owns the ⌘K / Ctrl+K shortcut. */
-export function useSearchHotkey(onOpen: () => void) {
-  useEffect(() => {
-    function handler(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
-        event.preventDefault();
-        onOpen();
-      }
-    }
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onOpen]);
-}
+export { useSearchHotkey } from "./searchHotkey";

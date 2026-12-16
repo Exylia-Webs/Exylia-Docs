@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
-# Exylia Docs: every page prerendered at build time, served by the Next server (which also runs the
-# assistant's API route and the admin panel), which runs its migrations as it starts.
+# Exylia Docs: every public page prerendered at build time (TanStack Start, dist/client), served by the
+# shared Exylia UI server, which hands the rest (assistant, admin, OG cards) to dist/server/server.js.
+# It runs its migrations as it starts.
 #
 #   docker build -t exylia-docs --secret id=NPMRC,env=NPMRC .
 #
-# Same shape as Exylia-Utils: the runtime keeps the whole built project rather than Next's traced
-# file list. The isolated linker's node_modules is a tree of symlinks, and a pruned copy is what breaks the Prisma
-# CLI the migration step needs.
+# The runtime keeps the whole built project: the isolated linker's node_modules is a tree of symlinks,
+# and a pruned copy is what breaks the Prisma CLI the migration step needs.
 
 # ---------------------------------------------------------------- deps ------
 FROM node:24-slim AS deps
@@ -22,20 +22,19 @@ RUN apt-get update \
 # Only the manifests, so a content-only change reuses the install layer.
 COPY package.json bun.lock bunfig.toml .npmrc ./
 # The registry token for @exylia-webs/ui is a build secret (an .npmrc line), mounted only for this
-# step so it never lands in a layer. Its id is NPMRC because Coolify passes each build-time
-# variable as a secret under its own name ("Use Docker Build Secrets").
+# step so it never lands in a layer. Each build-time variable is passed as a secret under its own name.
 RUN --mount=type=secret,id=NPMRC,target=/root/.npmrc --mount=type=cache,id=bun-cache,target=/root/.bun/install/cache NODE_ENV=development bun install --frozen-lockfile
 
 # --------------------------------------------------------------- build ------
 FROM deps AS build
 WORKDIR /app
 COPY . .
-ENV NEXT_TELEMETRY_DISABLED=1
-# Next inlines NEXT_PUBLIC_* into the client bundle; Coolify passes them as build secrets, mounted as
-# env here. The Prisma client is generated code: `bun run build` generates it before Next compiles.
+# Vite inlines NEXT_PUBLIC_* (its envPrefix) into the client bundle; they arrive as build secrets,
+# mounted as env here. `bun run build` generates the Prisma client, builds, prerenders ~2300 pages
+# and gives each its CSP <meta> (scripts/csp.mjs).
 RUN --mount=type=secret,id=NEXT_PUBLIC_GA_ID,env=NEXT_PUBLIC_GA_ID \
     --mount=type=secret,id=NEXT_PUBLIC_CLARITY_ID,env=NEXT_PUBLIC_CLARITY_ID \
-    --mount=type=cache,id=docs-next,target=/app/.next/cache,sharing=locked bun run build
+    bun run build
 
 # ------------------------------------------------------------- runtime ------
 FROM node:24-slim AS runtime
@@ -45,15 +44,14 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends openssl ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Port 80, as the nginx image before it, so the Coolify app keeps its port. Binding it as a
-# non-root user works because Docker (20.10+) sets net.ipv4.ip_unprivileged_port_start=0 in every
-# container; on a runtime that does not, set PORT=3000 and point Coolify's port at 3000.
+# Port 80, as before, so the stack keeps its port. Binding it as a non-root user works because
+# Docker (20.10+) sets net.ipv4.ip_unprivileged_port_start=0 in every container; on a runtime that
+# does not, set PORT=3000 and point the stack's port at 3000.
 # The heap cap keeps the process well inside the container's 1 GB limit: V8 collects instead of
 # growing until the kernel kills it under load. Each NODE_WORKERS copy gets its own 640 MB heap:
 # raise the container limit with the copy count.
 ENV NODE_ENV=production \
     NODE_OPTIONS=--max-old-space-size=640 \
-    NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
     PORT=80 \
     AI_DATA_DIR=/app/data
@@ -76,6 +74,6 @@ EXPOSE 80
 HEALTHCHECK --interval=10s --start-interval=1s --timeout=5s --start-period=10s --retries=6 \
   CMD curl -fsS -o /dev/null "http://127.0.0.1:${PORT}/robots.txt" || exit 1
 
-# Migrations run as the new container starts: Coolify's pre-deployment command would run them in
-# the old container, with the old schema.
-CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && exec node cluster.mjs node_modules/next/dist/bin/next start"]
+# Migrations run as the new container starts, so it never serves against a schema it does not match.
+# Then `bun run start`'s command: cluster.mjs + the UI's srvx server (static files first, no request log).
+CMD ["sh", "-c", "node node_modules/prisma/build/index.js migrate deploy && exec node cluster.mjs node_modules/@exylia-webs/ui/src/start/serve.mjs dist/server/server.js"]

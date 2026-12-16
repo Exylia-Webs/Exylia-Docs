@@ -1,8 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import { useState } from "react";
 import type { Plugin } from "@/content/registry";
+
+type Banner = Pick<Plugin, "name" | "banner">;
 
 /**
  * A plugin's key art, with the monogram as its fallback.
@@ -17,13 +18,13 @@ export function PluginBanner({
   className = "",
   rounded = "rounded-lg",
   priority = false,
-  sizes = "(min-width: 1024px) 380px, (min-width: 640px) 50vw, 100vw",
 }: {
-  plugin: Plugin;
+  plugin: Banner;
   className?: string;
   rounded?: string;
+  /** Above the fold: load at once instead of lazily. */
   priority?: boolean;
-  /** Rendered width, so the optimizer sends a variant near it, not the 2400 px original. */
+  /** Kept for callers; plain <img> sends the original (no optimizer outside Next). */
   sizes?: string;
 }) {
   const [failed, setFailed] = useState(false);
@@ -41,15 +42,16 @@ export function PluginBanner({
           </span>
         </span>
       ) : (
-        <Image
+        // ponytail: the 2400x1200 original at every size (production already sends it); resized variants in the bucket would cut it.
+        <img
           src={plugin.banner}
           alt=""
-          fill
-          sizes={sizes}
-          quality={70}
-          priority={priority}
+          width={2400}
+          height={1200}
+          loading={priority ? "eager" : "lazy"}
+          decoding="async"
           onError={() => setFailed(true)}
-          className="object-cover"
+          className="absolute inset-0 h-full w-full object-cover"
         />
       )}
     </span>

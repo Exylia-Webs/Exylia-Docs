@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { dict } from "@/content/dictionary";
+import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 import type { KeyNote } from "@/lib/config-map";
 
@@ -47,7 +47,8 @@ function Yaml({ text }: { text: string }) {
  * whatever key is under the cursor. A native <dialog>: Escape, focus trap and the backdrop come free.
  */
 export function ConfigExplorer({ files, lang }: { files: ExplorerFile[]; lang: Lang }) {
-  const t = dict.docs;
+  const d = useDict();
+  const t = useDict().docs;
   const ref = useRef<HTMLDialogElement>(null);
   const [tab, setTab] = useState(0);
   const [pick, setPick] = useState<ExplorerLine | null>(null);
@@ -68,12 +69,12 @@ export function ConfigExplorer({ files, lang }: { files: ExplorerFile[]; lang: L
           </svg>
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-ui-lg font-medium text-ink">{t.explore[lang]}</span>
+          <span className="block text-ui-lg font-medium text-ink">{t.explore}</span>
           <span className="block truncate text-ui-sm text-ink-3">
-            {files.map((f) => f.name).join(" · ")} — {t.exploreKeys[lang].replace("{n}", String(keys))}
+            {files.map((f) => f.name).join(" · ")} — {t.exploreKeys.replace("{n}", String(keys))}
           </span>
         </span>
-        <span className="hidden text-ui-sm text-ink-3 transition-colors group-hover:text-ink sm:block">{t.exploreHint[lang]} →</span>
+        <span className="hidden text-ui-sm text-ink-3 transition-colors group-hover:text-ink sm:block">{t.exploreHint} →</span>
       </button>
 
       <dialog
@@ -101,7 +102,7 @@ export function ConfigExplorer({ files, lang }: { files: ExplorerFile[]; lang: L
             </div>
             <button
               onClick={() => ref.current?.close()}
-              aria-label={dict.search.close[lang]}
+              aria-label={d.search.close}
               className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-ink-3 hover:bg-sunk hover:text-ink"
             >
               <svg className="h-3.5 w-3.5" viewBox="0 0 16 16" fill="none" aria-hidden>
@@ -135,7 +136,7 @@ export function ConfigExplorer({ files, lang }: { files: ExplorerFile[]; lang: L
 
             <aside className="max-h-[38vh] overflow-y-auto border-t border-line p-5 scroll-thin md:max-h-none md:border-l md:border-t-0 md:p-7">
               {!pick ? (
-                <p className="text-ui-base text-ink-3">{t.explorePick[lang]}</p>
+                <p className="text-ui-base text-ink-3">{t.explorePick}</p>
               ) : (
                 <>
                   <p className="break-all font-mono text-ui-sm text-ink-3">{file.name}</p>
@@ -143,17 +144,17 @@ export function ConfigExplorer({ files, lang }: { files: ExplorerFile[]; lang: L
                   <div className="mt-4 flex flex-wrap gap-2 text-ui-sm">
                     {pick.note?.type && (
                       <span className="rounded-md border border-line px-2 py-1 text-ink-2">
-                        {t.exploreType[lang]} <span className="text-ink">{pick.note.type}</span>
+                        {t.exploreType} <span className="text-ink">{pick.note.type}</span>
                       </span>
                     )}
                     {value && (
                       <span className="rounded-md border border-line px-2 py-1 text-ink-2">
-                        {t.exploreDefault[lang]} <span className="font-mono text-ink">{value}</span>
+                        {t.exploreDefault} <span className="font-mono text-ink">{value}</span>
                       </span>
                     )}
                   </div>
                   <p className="mt-5 text-ui-base leading-relaxed text-ink-2">
-                    {pick.note ? <Rich text={pick.note.text} /> : <span className="text-ink-3">{t.exploreNone[lang]}</span>}
+                    {pick.note ? <Rich text={pick.note.text} /> : <span className="text-ink-3">{t.exploreNone}</span>}
                   </p>
                   {pick.anchor && (
                     <a
@@ -161,7 +162,7 @@ export function ConfigExplorer({ files, lang }: { files: ExplorerFile[]; lang: L
                       onClick={() => ref.current?.close()}
                       className="mt-6 inline-block text-ui-sm text-accent-ink hover:underline"
                     >
-                      {t.exploreGo[lang]} →
+                      {t.exploreGo} →
                     </a>
                   )}
                 </>

@@ -1,44 +1,46 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
-import { LanguageSelect, ThemeToggle } from "@exylia-webs/ui";
+import { useRouter } from "@tanstack/react-router";
+import { lazy, Suspense, useCallback, useState } from "react";
+import { IntentLink as Link, LanguageSelect, ThemeToggle } from "@exylia-webs/ui";
 import { LandingBrand, SiteHeader } from "@exylia-webs/ui/site";
-import { SearchDialog, useSearchHotkey } from "./Search";
-import { LANGS, SITE, translateSlug, type Lang } from "@/content/registry";
-import { dict } from "@/content/dictionary";
+import { useSearchHotkey } from "./searchHotkey";
+
+/** The dialog (and its ranking) downloads the first time the reader opens search, not with every page. */
+const SearchDialog = lazy(() => import("./Search").then((m) => ({ default: m.SearchDialog })));
+import { LANGS, SITE, type Lang } from "@/content/registry";
+import { useDict } from "@/content/useDict";
 import { rememberLang } from "@/lib/lang";
 
 /**
- * Switches language without losing the page: on a doc page the slug is translated through the
- * registry, so the reader lands on the same page in the other language instead of the index.
+ * Switches language without losing the page: every page lists its own URL in each language as an
+ * hreflang alternate in the head, so the reader lands on the same page instead of the index.
  */
 function useSwitchLang(lang: Lang) {
   const router = useRouter();
   return (next: string) => {
     if (next === lang || !LANGS.includes(next as Lang)) return;
     rememberLang(next as Lang);
-    const parts = window.location.pathname.split("/").filter(Boolean);
-    // [lang, "docs", plugin, slug?]
-    if (parts[1] === "docs" && parts[2]) {
-      const slug = parts[3];
-      const translated = slug ? translateSlug(parts[2], slug, lang, next as Lang) : null;
-      router.push(`/${next}/docs/${parts[2]}${translated ? `/${translated}` : ""}`);
-      return;
-    }
-    router.push(`/${next}${window.location.hash}`);
+    const alternate = document.querySelector<HTMLLinkElement>(`link[rel="alternate"][hreflang="${next}"]`);
+    void router.navigate({ href: alternate ? new URL(alternate.href).pathname : `/${next}/${window.location.hash}` });
   };
 }
 
 export function Nav({ lang }: { lang: Lang }) {
+  const d = useDict();
   const links = [
-    { label: dict.nav.plugins[lang], href: `/${lang}#plugins` },
-    { label: dict.nav.ecosystem[lang], href: `/${lang}#estructura` },
+    { label: d.nav.plugins, href: `/${lang}/#plugins` },
+    { label: d.nav.ecosystem, href: `/${lang}/#how` },
   ];
-  const [search, setSearch] = useState(false);
+  const [search, setSearchState] = useState(false);
+  // Mounted from the first open on, so closing keeps its exit animation.
+  const [opened, setOpened] = useState(false);
+  const setSearch = useCallback((open: boolean) => {
+    if (open) setOpened(true);
+    setSearchState(open);
+  }, []);
   const switchLang = useSwitchLang(lang);
-  useSearchHotkey(useCallback(() => setSearch(true), []));
+  useSearchHotkey(useCallback(() => setSearch(true), [setSearch]));
 
   const searchButton = (
     <button
@@ -50,7 +52,7 @@ export function Nav({ lang }: { lang: Lang }) {
         <circle cx="7.2" cy="7.2" r="4.4" stroke="currentColor" strokeWidth="1.5" />
         <path d="M10.6 10.6L13.5 13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
-      <span>{dict.nav.search[lang]}</span>
+      <span>{d.nav.search}</span>
       <kbd className="ml-auto hidden rounded border border-line px-1.5 py-0.5 font-mono text-ui-xs text-ink-3 sm:block">⌘K</kbd>
     </button>
   );
@@ -59,11 +61,11 @@ export function Nav({ lang }: { lang: Lang }) {
   return (
     <>
       <div className="fixed inset-x-0 top-0 z-50">
-        <p className="border-b border-line bg-canvas px-6 py-1.5 text-center text-ui-sm text-ink-3">{dict.nav.aiNotice[lang]}</p>
+        <p className="border-b border-line bg-canvas px-6 py-1.5 text-center text-ui-sm text-ink-3">{d.nav.aiNotice}</p>
         <SiteHeader
           className="relative"
-          menuLabel={dict.nav.menu[lang]}
-          brand={<LandingBrand name="Exylia Docs" href={`/${lang}`} />}
+          menuLabel={d.nav.menu}
+          brand={<LandingBrand name="Exylia Docs" href={`/${lang}/`} />}
           search={searchButton}
           nav={
             <>
@@ -96,7 +98,11 @@ export function Nav({ lang }: { lang: Lang }) {
         />
       </div>
 
-      <SearchDialog lang={lang} open={search} onClose={() => setSearch(false)} />
+      {opened && (
+        <Suspense fallback={null}>
+          <SearchDialog lang={lang} open={search} onClose={() => setSearch(false)} />
+        </Suspense>
+      )}
     </>
   );
 }
