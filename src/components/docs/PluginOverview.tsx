@@ -5,6 +5,7 @@ import type { Lang } from "@/content/registry";
 import type { PluginCard } from "@/server/docs";
 import { useDict } from "@/content/useDict";
 import { PluginBanner } from "@/components/PluginBanner";
+import { bannerVariant } from "@/lib/banner";
 import { SITE } from "@/content/registry";
 import { ReadTick, useReadPages } from "./Reading";
 import { AskPlugin } from "./AskPlugin";
@@ -57,8 +58,8 @@ export function PluginOverview({
       <header className="dp-hero">
         {/* Ambient light: the banner itself, blurred, glowing out from behind it. */}
         <div className="relative mb-10">
-          {/* The banner already loading above (same URL, one download), blurred by .ambient. */}
-          <img src={plugin.banner} alt="" aria-hidden className="ambient pointer-events-none absolute inset-0 -z-[1] h-full w-full object-cover" />
+          {/* The smallest variant of the banner, blurred by .ambient: detail is lost anyway. */}
+          <img src={bannerVariant(plugin.banner, 480) ?? plugin.banner} alt="" aria-hidden className="ambient pointer-events-none absolute inset-0 -z-[1] h-full w-full object-cover" />
           <div style={{ viewTransitionName: BANNER_MORPH }}>
             <PluginBanner
               plugin={plugin}

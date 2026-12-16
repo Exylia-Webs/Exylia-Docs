@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Plugin } from "@/content/registry";
+import { bannerSrcSet, bannerVariant } from "@/lib/banner";
 
 type Banner = Pick<Plugin, "name" | "banner">;
 
@@ -18,16 +19,20 @@ export function PluginBanner({
   className = "",
   rounded = "rounded-lg",
   priority = false,
+  sizes = "(min-width:1024px) 33vw, 100vw",
 }: {
   plugin: Banner;
   className?: string;
   rounded?: string;
   /** Above the fold: load at once instead of lazily. */
   priority?: boolean;
-  /** Kept for callers; plain <img> sends the original (no optimizer outside Next). */
+  /** Slot width hint for the srcset (variants from scripts/banners.mjs). */
   sizes?: string;
 }) {
-  const [failed, setFailed] = useState(false);
+  // 0: resized variants, 1: the original (variant not generated yet), 2: monogram.
+  const [stage, setStage] = useState(0);
+  const failed = stage > 1;
+  const srcSet = stage === 0 ? bannerSrcSet(plugin.banner) : undefined;
   const monogram = plugin.name.replace("Exylia", "").slice(0, 2).toUpperCase();
 
   return (
@@ -42,15 +47,16 @@ export function PluginBanner({
           </span>
         </span>
       ) : (
-        // ponytail: the 2400x1200 original at every size (production already sends it); resized variants in the bucket would cut it.
         <img
-          src={plugin.banner}
+          src={srcSet ? bannerVariant(plugin.banner, 960)! : plugin.banner}
+          srcSet={srcSet}
+          sizes={srcSet ? sizes : undefined}
           alt=""
           width={2400}
           height={1200}
           loading={priority ? "eager" : "lazy"}
           decoding="async"
-          onError={() => setFailed(true)}
+          onError={() => setStage((n) => (n === 0 && srcSet ? 1 : 2))}
           className="absolute inset-0 h-full w-full object-cover"
         />
       )}
