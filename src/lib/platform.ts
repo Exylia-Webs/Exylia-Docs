@@ -7,7 +7,8 @@ import { type AiSettings, type PlatformSettings, platformSchema, readPlatform, s
 /**
  * The PlatformSettings row, read through a short in-process cache: a save clears it here, and
  * other replicas pick the change up within CACHE_MS, so nothing needs a restart. Before the first
- * save (or while the database cannot be read) the settings come from the AI_* variables.
+ * save the settings come from the AI_* variables. While the database cannot be read they stay as
+ * last read, or off: an outage must never switch back on an assistant an admin switched off.
  */
 
 const ROW = "platform";
@@ -16,6 +17,7 @@ const CACHE_MS = 10_000;
 export type PlatformState = { settings: PlatformSettings; updatedAt: Date | null; updatedByName: string | null };
 
 let cached: { at: number; value: Promise<PlatformState> } | null = null;
+let lastGood: PlatformState | null = null;
 let warned = false;
 
 function fromEnv(): PlatformSettings {
@@ -40,10 +42,11 @@ async function read(): Promise<PlatformState> {
 
 async function load(): Promise<PlatformState> {
   try {
-    return await read();
+    lastGood = await read();
+    return lastGood;
   } catch (error) {
-    console.error("platform settings unreadable, using the environment", error instanceof Error ? error.message : error);
-    return { settings: fromEnv(), updatedAt: null, updatedByName: null };
+    console.error(`platform settings unreadable, ${lastGood ? "keeping the last read" : "assistant off"}`, error instanceof Error ? error.message : error);
+    return lastGood ?? { settings: platformSchema.parse({}), updatedAt: null, updatedByName: null };
   }
 }
 
