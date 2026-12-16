@@ -23,7 +23,7 @@ const perDay = new RateLimiter(50, 24 * 60 * 60_000);
 
 const quotaHit = () => recordQuotaHit(db).catch((error: unknown) => console.error("assistant quota hit not recorded", error));
 
-type ErrorCode = "off" | "origin" | "json" | "rate" | "challenge" | "too_large" | "bad_request" | "quota" | "daily";
+type ErrorCode = "off" | "origin" | "json" | "rate" | "challenge" | "too_large" | "bad_request" | "quota" | "daily" | "unavailable";
 const fail = (status: number, error: ErrorCode, headers?: Record<string, string>) => Response.json({ error }, { status, headers: { "cache-control": "no-store", ...headers } });
 
 /** The status is the same for every visitor: browsers and the edge may keep it for a few minutes (POST still answers 404 when off). */
@@ -72,7 +72,14 @@ async function turn({ request }: { request: Request }) {
   }
   // A quick no before streaming; each model call then holds its tokens under the caps (metered).
   const caps = { month: config.monthlyTokens, day: dailyCap(config.monthlyTokens) };
-  const full = capReached(await usage(db), caps);
+  let full: ReturnType<typeof capReached>;
+  try {
+    full = capReached(await usage(db), caps);
+  } catch (error) {
+    // No count, no call: the visitor gets our "try later", the database's text stays in the log.
+    console.error("assistant usage unreadable", error instanceof Error ? error.message : error);
+    return fail(503, "unavailable");
+  }
   if (full) {
     await quotaHit();
     return fail(429, full);
