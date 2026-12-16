@@ -108,9 +108,12 @@ export const getAudit = createServerFn({ method: "GET" })
   .validator(z.object({ page: z.number().int().min(1).max(100_000) }))
   .handler(async ({ data }) => {
     await requireAdmin();
-    const total = await prisma.adminAuditEvent.count();
+    const pageOf = (page: number) =>
+      prisma.adminAuditEvent.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * AUDIT_PAGE_SIZE, take: AUDIT_PAGE_SIZE });
+    // The asked page alongside the count; read again only when it was past the end.
+    const [total, asked] = await Promise.all([prisma.adminAuditEvent.count(), pageOf(data.page)]);
     const page = Math.min(data.page, Math.max(1, Math.ceil(total / AUDIT_PAGE_SIZE)));
-    const rows = await prisma.adminAuditEvent.findMany({ orderBy: [{ createdAt: "desc" }, { id: "desc" }], skip: (page - 1) * AUDIT_PAGE_SIZE, take: AUDIT_PAGE_SIZE });
+    const rows = page === data.page ? asked : await pageOf(page);
     return {
       page,
       total,
