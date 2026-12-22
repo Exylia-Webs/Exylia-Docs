@@ -1,5 +1,6 @@
 // The Docs front page on the library landing engine (@exylia-webs/ui/site): the real search is the
 // product moment, the bento shows the tools every page has, the catalogue is the domain section.
+import { ModK } from "@/components/ModK";
 import { useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useDeferredValue, useEffect, useMemo, useState } from "react";
 import { EXYLIA_APPS, ICONS, IntentLink as Link, LanguageSelect, ThemeToggle } from "@exylia-webs/ui";
@@ -189,7 +190,7 @@ export function DocsLanding({ lang, data }: { lang: Lang; data: Landing }) {
       actions={
         <>
           <button type="button" onClick={() => setSearch(true)} className={landingButtonClass("ghost", "sm", "l-signin")}>
-            {c.searchHint} <span className="k">⌘K</span>
+            {c.searchHint} <span className="k"><ModK /></span>
           </button>
           <span className="l-lang"><LanguageSelect locales={LANGS} locale={lang} onChange={switchLang} /></span>
           <ThemeToggle />
@@ -245,10 +246,10 @@ export function DocsLanding({ lang, data }: { lang: Lang; data: Landing }) {
 
       <LandingSection id="features" kicker={l.featuresKicker} title={plain(c.tools.lines.join(" "))} lead={plain(c.tools.lead)}>
         <LandingBento>
-          <LandingTile index={0} span={7} kicker="⌘K" title={c.tools.items[0][0]}>
+          <LandingTile index={0} span={7} kicker={<ModK />} title={c.tools.items[0][0]}>
             <p className="muted">{c.tools.items[0][1]}</p>
             <ul className="dl-mini">
-              {l.searchExamples.slice(0, 4).map((q) => <li key={q} className="l-li"><span className="k">⌘K</span><b>{q}</b></li>)}
+              {l.searchExamples.slice(0, 4).map((q) => <li key={q} className="l-li"><span className="k"><ModK /></span><b>{q}</b></li>)}
             </ul>
           </LandingTile>
           <LandingTile index={1} span={5} hue="ink" kicker="AI" title={ai.title}>

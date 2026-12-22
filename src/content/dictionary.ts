@@ -170,7 +170,7 @@ export const dict = {
     featuresTitle: { en: "Find it in", es: "Encuéntralo en" },
     featureSearch: {
       title: { en: "Search that answers", es: "Una búsqueda que responde" },
-      body: { en: "Every heading of every page, instant, from any page with ⌘K.", es: "Cada título de cada página, al instante, desde cualquier página con ⌘K." },
+      body: { en: "Every heading of every page, instant, from any page with Ctrl+K / ⌘K.", es: "Cada título de cada página, al instante, desde cualquier página con Ctrl+K / ⌘K." },
     },
     featureAssistant: {
       title: { en: "Ask the assistant", es: "Pregúntale al asistente" },

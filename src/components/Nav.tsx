@@ -1,5 +1,6 @@
 "use client";
 
+import { ModK } from "@/components/ModK";
 import { useRouter } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useState } from "react";
 import { IntentLink as Link, LanguageSelect, ThemeToggle } from "@exylia-webs/ui";
@@ -53,7 +54,7 @@ export function Nav({ lang }: { lang: Lang }) {
         <path d="M10.6 10.6L13.5 13.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
       <span>{d.nav.search}</span>
-      <kbd className="ml-auto hidden rounded border border-line px-1.5 py-0.5 font-mono text-ui-xs text-ink-3 sm:block">⌘K</kbd>
+      <kbd className="ml-auto hidden rounded border border-line px-1.5 py-0.5 font-mono text-ui-xs text-ink-3 sm:block"><ModK /></kbd>
     </button>
   );
   const linkCls = "rounded-lg px-2 py-1.5 text-ui-sm text-ink-3 transition-colors hover:text-ink";
