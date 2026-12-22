@@ -9,7 +9,7 @@ import type { SearchEntry } from "@/lib/docs";
 import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
-export type Hit = SearchEntry & { score: number };
+export type Hit = SearchEntry & { score: number; section?: SearchEntry["sections"][number] };
 
 /** An entry with its fields lowercased once, not on every keystroke. */
 export type Prepared = { entry: SearchEntry; title: string; description: string; sections: string[] };
@@ -40,10 +40,15 @@ export function rank(prepared: Prepared[], query: string, limit = 8): Hit[] {
       if (entry.haystack.includes(word)) score += 4;
       else score -= 12;
     }
-    if (score > 0) hits.push({ ...entry, score });
+    // A match that is a heading of the page, not its title, lands on that heading.
+    const at = words.every((word) => title.includes(word)) ? -1 : sections.findIndex((text) => words.some((word) => text.includes(word) && !title.includes(word)));
+    if (score > 0) hits.push({ ...entry, score, section: entry.sections[at] });
   }
   return hits.sort((a, b) => b.score - a.score).slice(0, limit);
 }
+
+/** Where a hit opens. */
+const hitHref = (lang: Lang, hit: Hit) => `/${lang}/docs/${hit.plugin}/${hit.slug}/${hit.section ? `#${hit.section.id}` : ""}`;
 
 /** One request per language per page load, shared by every open of the dialog. */
 const indexes = new Map<Lang, Promise<SearchEntry[]>>();
@@ -110,7 +115,7 @@ export function SearchDialog({
   const go = useCallback(
     (hit: Hit) => {
       onClose();
-      void router.navigate({ href: `/${lang}/docs/${hit.plugin}/${hit.slug}/` });
+      void router.navigate({ href: hitHref(lang, hit) });
     },
     [lang, onClose, router],
   );
@@ -188,7 +193,7 @@ export function SearchDialog({
               {hits.map((hit, i) => (
                 <Link
                   key={`${hit.plugin}/${hit.slug}`}
-                  href={`/${lang}/docs/${hit.plugin}/${hit.slug}/`}
+                  href={hitHref(lang, hit)}
                   onClick={onClose}
                   onMouseEnter={() => setCursor(i)}
                   className={`relative block rounded-lg px-3 py-2.5 transition-colors ${
@@ -203,7 +208,7 @@ export function SearchDialog({
                     />
                   )}
                   <div className="flex items-center gap-2">
-                    <span className="font-display text-ui-base font-medium text-ink">{hit.title}</span>
+                    <span className="font-display text-ui-base font-medium text-ink">{hit.section ? `${hit.title} › ${hit.section.text}` : hit.title}</span>
                     <span className="text-ui-xs font-bold text-ink-3">
                       {hit.pluginName} · {hit.group}
                     </span>

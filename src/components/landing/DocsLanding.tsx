@@ -59,7 +59,7 @@ function HeroSearch({ lang, data }: { lang: Lang; data: Landing }) {
   const hits = useMemo(() => (prepared ? prepared.rank(prepared.entries, deferred, 5) : []), [prepared, deferred]);
   useEffect(() => setCursor(0), [query]);
   const searching = query.trim() !== "";
-  const href = (i: number) => `/${lang}/docs/${hits[i].plugin}/${hits[i].slug}/`;
+  const href = (i: number) => `/${lang}/docs/${hits[i].plugin}/${hits[i].slug}/${hits[i].section ? `#${hits[i].section?.id}` : ""}`;
   const idle = data.plugins.filter((p) => !p.href).slice(0, 5);
 
   return (
@@ -96,7 +96,7 @@ function HeroSearch({ lang, data }: { lang: Lang; data: Landing }) {
         {searching && hits.map((hit, i) => (
           <li key={`${hit.plugin}/${hit.slug}`}>
             <Link href={href(i)} onMouseEnter={() => setCursor(i)} className="dl-hit" data-active={i === cursor || undefined}>
-              <b>{hit.title}</b>
+              <b>{hit.section ? `${hit.title} › ${hit.section.text}` : hit.title}</b>
               <span className="muted">{hit.pluginName} · {hit.group}</span>
             </Link>
           </li>
