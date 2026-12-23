@@ -2326,6 +2326,51 @@ const MANHUNT_NAV: NavGroup[] = [
   },
 ];
 
+const PETS_NAV: NavGroup[] = [
+  {
+    label: { en: "Getting started", es: "Empezar" },
+    pages: [
+      page("introduction", "introduction", "introduccion"),
+      page("installation", "installation", "instalacion"),
+      page("first-steps", "first-steps", "primeros-pasos"),
+    ],
+  },
+  {
+    label: { en: "Guides", es: "Guías" },
+    pages: [
+      page("eggs-and-incubators", "eggs-and-incubators", "huevos-e-incubadoras"),
+      page("pets-and-levels", "pets-and-levels", "mascotas-y-niveles"),
+      page("abilities-and-combat", "abilities-and-combat", "habilidades-combate-y-montura"),
+      page("skins-and-hats", "skins-and-hats", "aspectos-y-sombreros"),
+      page("menus", "menus", "menus"),
+    ],
+  },
+  {
+    label: { en: "Admin", es: "Administración" },
+    pages: [
+      page("admin-panel", "admin-panel", "panel-de-administracion"),
+      page("custom-species", "custom-species", "especies-propias"),
+      page("importing", "importing", "importar"),
+      page("integrations", "integrations", "integraciones"),
+    ],
+  },
+  {
+    label: { en: "Reference", es: "Referencia" },
+    pages: [
+      page("commands", "commands", "comandos"),
+      page("permissions", "permissions", "permisos"),
+      page("configuration", "configuration", "configuracion"),
+    ],
+  },
+  {
+    label: { en: "Help", es: "Ayuda" },
+    pages: [
+      page("troubleshooting", "troubleshooting", "solucion-de-problemas"),
+      page("faq", "faq", "preguntas-frecuentes"),
+    ],
+  },
+];
+
 const UHC_NAV: NavGroup[] = [
   {
     label: { en: "Getting started", es: "Empezar" },
@@ -3315,6 +3360,27 @@ export const plugins: Plugin[] = [
       { en: "Folia", es: "Folia" },
     ],
     nav: MANHUNT_NAV,
+  },
+  {
+    id: "exyliapets",
+    name: "ExyliaPets",
+    tagline: { en: "3D pets that hatch, level, evolve and fight beside their owner", es: "Mascotas 3D que nacen, suben de nivel, evolucionan y pelean junto a su dueño" },
+    summary: {
+      en: "58 pet species drawn as 3D models with packets, no resource pack. Players hatch them from standard and seasonal eggs with pity, level them by playing, evolve and fuse them, cast their abilities, have them fight in one of six roles, ride them and dress them in themed skins and hats. Screens with chest fallback, a staff panel with Pet Studio, custom species from Blockbench and imports from EcoPets and SimplePets. Built on ExyliaLib.",
+      es: "58 especies de mascotas dibujadas como modelos 3D con paquetes, sin resource pack. Los jugadores las hacen nacer de huevos normales y de temporada con pity, las suben de nivel jugando, las evolucionan y fusionan, lanzan sus habilidades, las ven pelear en uno de seis papeles, las montan y las visten con aspectos temáticos y sombreros. Pantallas con menús de cofre como alternativa, panel de staff con Estudio de mascotas, especies propias desde Blockbench e importación desde EcoPets y SimplePets. Construido sobre ExyliaLib.",
+    },
+    version: "1.0.0",
+    status: "soon",
+    category: { en: "Cosmetic", es: "Cosmético" },
+    minecraft: "1.21.1+ · Folia 1.21.4+",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/pets/ExyliaPetsBanner.webp",
+    tags: [
+      { en: "Pets", es: "Mascotas" },
+      { en: "3D models", es: "Modelos 3D" },
+      { en: "Eggs", es: "Huevos" },
+      { en: "Folia", es: "Folia" },
+    ],
+    nav: PETS_NAV,
   },
   {
     id: "exyliaenchants",
