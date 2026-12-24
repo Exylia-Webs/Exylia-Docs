@@ -1,4 +1,4 @@
-import { IntentLink as Link } from "@exylia-webs/ui";
+import { IntentLink as Link, Kbd } from "@exylia-webs/ui";
 import type { DocMeta } from "@/lib/docs";
 import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
@@ -7,12 +7,6 @@ const Arrow = ({ back = false }: { back?: boolean }) => (
   <svg className={`h-3.5 w-3.5 transition-transform duration-300 ${back ? "rotate-180 group-hover:-translate-x-1" : "group-hover:translate-x-1"}`} viewBox="0 0 16 16" fill="none" aria-hidden>
     <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
   </svg>
-);
-
-const Kbd = ({ children }: { children: React.ReactNode }) => (
-  <kbd className="inline-grid h-5 min-w-5 place-items-center rounded border border-line bg-hover px-1 font-mono text-ui-xs text-ink-3">
-    {children}
-  </kbd>
 );
 
 /** Previous / next in the reading order: the next page leads, with what it covers. */
