@@ -14,7 +14,7 @@ function Rich({ text }: { text: string }) {
     <>
       {text.split("`").map((part, i) =>
         i % 2 ? (
-          <code key={i} className="rounded bg-accent/10 px-1 py-px font-mono text-[0.88em] text-[color-mix(in_srgb,var(--accent)_45%,#fff)]">
+          <code key={i} className="rounded bg-accent/10 px-1 py-px font-mono text-[0.88em] text-accent-ink">
             {part}
           </code>
         ) : (
@@ -35,7 +35,7 @@ function Yaml({ text }: { text: string }) {
   return (
     <>
       {lead}
-      <span className="text-[color-mix(in_srgb,var(--accent)_55%,#fff)]">{key}</span>
+      <span className="text-accent-ink">{key}</span>
       <span className="text-ink-2">{hash >= 0 ? rest.slice(0, hash) : rest}</span>
       {hash >= 0 && <span className="text-ink-3">{rest.slice(hash)}</span>}
     </>

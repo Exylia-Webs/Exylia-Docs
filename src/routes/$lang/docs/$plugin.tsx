@@ -1,15 +1,14 @@
 import { ScrollProgress } from "@exylia-webs/ui/site";
-import { createFileRoute, notFound, Outlet, useLocation } from "@tanstack/react-router";
-import type { CSSProperties } from "react";
+import { FrontShell } from "@exylia-webs/ui/front";
+import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
 import { AssistantLauncher } from "@/components/assistant/AssistantLauncher";
 import { Sidebar } from "@/components/docs/Sidebar";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
 import { toLang, type Lang } from "@/content/registry";
-import { TINTS } from "@/content/tints";
 import { getPluginList, getPluginNav } from "@/server/docs";
 
-/** Every page of one plugin's docs: header, sidebar, the plugin's tint, footer. */
+/** Every page of one plugin's docs: header, sidebar, footer. */
 export const Route = createFileRoute("/$lang/docs/$plugin")({
   loader: async ({ params }) => {
     const lang = params.lang as Lang;
@@ -28,30 +27,17 @@ function DocsLayout() {
   const params = Route.useParams();
   const lang = toLang(params.lang);
   const { plugin: entry, sections } = Route.useLoaderData();
-  // Remounts on every page change, so each page arrives with .page-in (styles.css).
-  const pathname = useLocation({ select: (l) => l.pathname });
 
   return (
-    <div style={{ "--tint": TINTS[entry.id] ?? "123 198 230" } as CSSProperties}>
+    <FrontShell className="d-reading" header={<Nav lang={lang} />} footer={<Footer lang={lang} />}>
       <ScrollProgress />
-      <Nav lang={lang} />
-
-      {/* The plugin's own colour, from its banner (scripts/tints.py), behind the top of every page. */}
-      <div aria-hidden className="tint-wash is-docs" />
-
-      <div className="relative z-[1] mx-auto flex w-full max-w-docs gap-10 px-6 pt-[112px]">
+      <div className="fx-wrap flex gap-10 pt-6 max-lg:pt-0">
         <Sidebar plugin={entry} sections={sections} lang={lang} />
-        <main className="min-w-0 flex-1 pb-8">
-          <div key={pathname} className="page-in">
-            <Outlet />
-          </div>
-        </main>
-      </div>
-
-      <div className="relative z-[1]">
-        <Footer lang={lang} tinted />
+        <div className="min-w-0 flex-1 pb-8">
+          <Outlet />
+        </div>
       </div>
       <AssistantLauncher lang={lang} plugin={entry.id} pluginName={entry.name} />
-    </div>
+    </FrontShell>
   );
 }

@@ -27,6 +27,9 @@ export function LiveTable({ children, lang }: { children: ReactNode; lang: Lang 
     if (!root) return;
     const body = [...root.querySelectorAll<HTMLTableRowElement>("tbody tr")];
     setRows(body);
+    // On a phone each row stacks, and every value keeps its column's name (styles.css).
+    const heads = [...root.querySelectorAll("thead th")].map((th) => th.textContent ?? "");
+    for (const row of body) [...row.cells].forEach((cell, i) => i && cell.setAttribute("data-label", heads[i] ?? ""));
     setShown(body.length);
 
     for (const row of body) {

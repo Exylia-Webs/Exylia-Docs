@@ -18,7 +18,7 @@ const T = {
 };
 
 export function landingCard(lang: Lang) {
-  const l = dict.landing;
+  const l = dict.front;
   const t = T[lang];
   const pages = documentedPlugins.reduce((n, p) => n + pageCount(p), 0);
   return ogImage({
@@ -26,7 +26,7 @@ export function landingCard(lang: Lang) {
     path: `/${lang}`,
     badge: l.kicker[lang],
     eyebrow: "Minecraft plugins",
-    title: `${l.line1[lang]} ${l.line2[lang]} ${l.ink.hero[lang]}`,
+    title: l.title[lang],
     subtitle: l.lead[lang],
     panel: (
       <Panel accent={ACCENT}>

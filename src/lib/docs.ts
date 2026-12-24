@@ -168,6 +168,8 @@ export function getAllDocParams(): { lang: Lang; plugin: string; slug: string }[
 export type SearchEntry = {
   plugin: string;
   pluginName: string;
+  /** The page's stable id (installation, commands...), the same in every language. */
+  id: string;
   slug: string;
   title: string;
   group: string;
@@ -201,6 +203,7 @@ export function buildSearchIndex(lang: Lang): SearchEntry[] {
         return {
           plugin: entry.id,
           pluginName: entry.name,
+          id: ref.id,
           slug,
           title: doc.title,
           group: group.label[lang],

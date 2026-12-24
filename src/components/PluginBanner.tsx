@@ -48,6 +48,10 @@ export function PluginBanner({
         </span>
       ) : (
         <img
+          // A file that failed before hydration never fires onError again.
+          ref={(img) => {
+            if (img?.complete && img.naturalWidth === 0 && img.currentSrc) setStage((n) => (n === 0 && srcSet ? 1 : 2));
+          }}
           src={srcSet ? bannerVariant(plugin.banner, 960)! : plugin.banner}
           srcSet={srcSet}
           sizes={srcSet ? sizes : undefined}

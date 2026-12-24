@@ -16,7 +16,7 @@ import { MDX_COMPONENTS } from "@/lib/mdx-names";
  * `keepBackground` is off because the code block's surface is ours.
  */
 const prettyCode: PrettyCodeOptions = {
-  theme: "vitesse-dark",
+  theme: { dark: "vitesse-dark", light: "github-light-default" },
   keepBackground: false,
   defaultLang: { block: "text", inline: "text" },
 };

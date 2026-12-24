@@ -1,8 +1,9 @@
 import { createServerFn } from "@tanstack/react-start";
 import { staticFunctionMiddleware } from "@tanstack/start-static-server-functions";
 import { z } from "zod";
-import { COPY } from "@/components/landing/copy";
-import { getPlugin, groupByCategory, LANGS, pageCount, plugins, SITE, translateSlug, type Lang, type Plugin } from "@/content/registry";
+import fs from "node:fs";
+import path from "node:path";
+import { getPlugin, groupByCategory, LANGS, pageCount, plugins, SHARED_GROUP, SHARED_PLUGIN, SITE, translateSlug, type Lang, type Plugin } from "@/content/registry";
 import type { ExplorerFile } from "@/components/docs/ConfigExplorer";
 import { toPlainText } from "@/lib/assistant/docs-tools";
 import { buildConfigMap, noteFor } from "@/lib/config-map";
@@ -66,28 +67,63 @@ export const getPluginList = createServerFn({ method: "GET" })
     })),
   );
 
-/** A catalogue card on the landing; `href` is the store page of a plugin that has no docs yet. */
-export type LandingPlugin = { id: string; name: string; banner: string; tagline: string; pages: number; href?: string };
+/** One row of the front page's index; `href` is the store page of a plugin that has no docs yet. */
+export type LandingPlugin = {
+  id: string;
+  name: string;
+  banner: string;
+  tagline: string;
+  category: string;
+  href?: string;
+  /** Slugs of the pages people come for, when the plugin has them. */
+  install?: string;
+  commands?: string;
+  config?: string;
+};
 
-/** The landing's catalogue and copy in one language: the registry and the other language stay on the server. */
+/** What the docs were last checked against (DOCS-STATUS.md): the date of the newest plugin change they describe. */
+function latestUpdates(limit: number) {
+  // The front page is prerendered where the file exists; the runtime image does not carry it.
+  const file = path.join(process.cwd(), "DOCS-STATUS.md");
+  const status = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
+  return [...status.matchAll(/^\| `([a-z]+)` \|[^|]*\| *([\d.]+) *\| *`\w+` (\d{4}-\d{2}-\d{2})/gm)]
+    .flatMap(([, id, version, date]) => {
+      const p = getPlugin(id);
+      return p?.nav.length ? [{ id, name: p.name, version, date }] : [];
+    })
+    .sort((a, b) => b.date.localeCompare(a.date) || a.name.localeCompare(b.name))
+    .slice(0, limit);
+}
+
+/** The front page's index in one language: the registry and the other language stay on the server. */
 export const getLanding = createServerFn({ method: "GET" })
   .middleware([staticFunctionMiddleware])
   .validator(z.object({ lang: z.enum(LANGS) }))
   .handler(({ data }) => {
     const lang = data.lang;
-    const list: LandingPlugin[] = plugins.map((p) => ({
-      id: p.id,
-      name: p.name,
-      banner: p.banner,
-      tagline: p.tagline[lang],
-      pages: pageCount(p),
-      href: p.nav.length ? undefined : (p.purchase ?? p.download ?? SITE.store),
-    }));
+    const list: LandingPlugin[] = plugins.map((p) => {
+      const slug = (id: string) => p.nav.flatMap((g) => g.pages).find((ref) => ref.id === id)?.slugs[lang];
+      return {
+        id: p.id,
+        name: p.name,
+        banner: p.banner,
+        tagline: p.tagline[lang],
+        category: p.category.en,
+        href: p.nav.length ? undefined : (p.purchase ?? p.download ?? SITE.store),
+        install: slug("installation"),
+        commands: slug("commands"),
+        config: slug("configuration"),
+      };
+    });
     return {
-      copy: COPY[lang],
       plugins: list,
-      groups: groupByCategory().map((g) => ({ key: g.key, label: g.label[lang], ids: g.plugins.map((p) => p.id) })),
-      totalPages: list.reduce((n, p) => n + p.pages, 0),
+      groups: groupByCategory().map((g) => ({ key: g.key, label: g.label[lang] })),
+      totalPages: plugins.reduce((n, p) => n + pageCount(p), 0),
+      updates: latestUpdates(6),
+      shared: SHARED_GROUP.pages.flatMap((ref) => {
+        const doc = readDoc(SHARED_PLUGIN, lang, ref.slugs[lang]);
+        return doc ? [{ href: `/${lang}/docs/${SHARED_PLUGIN}/${ref.slugs[lang]}/`, title: doc.title }] : [];
+      }),
     };
   });
 

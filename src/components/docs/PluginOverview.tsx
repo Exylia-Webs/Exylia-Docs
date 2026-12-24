@@ -4,7 +4,6 @@ import type { Lang } from "@/content/registry";
 import type { PluginCard } from "@/server/docs";
 import { useDict } from "@/content/useDict";
 import { PluginBanner } from "@/components/PluginBanner";
-import { bannerVariant } from "@/lib/banner";
 import { SITE } from "@/content/registry";
 import { ReadTick, useReadPages } from "./Reading";
 import { AskPlugin } from "./AskPlugin";
@@ -54,19 +53,8 @@ export function PluginOverview({
   return (
     <div className="ex-land dp-ov pb-6">
       <header className="dp-hero">
-        {/* Ambient light: the banner itself, blurred, glowing out from behind it. */}
-        <div className="relative mb-10">
-          {/* The smallest variant of the banner, blurred by .ambient: detail is lost anyway. */}
-          <img src={bannerVariant(plugin.banner, 480) ?? plugin.banner} alt="" aria-hidden className="ambient pointer-events-none absolute inset-0 -z-[1] h-full w-full object-cover" />
-          <div style={{ viewTransitionName: BANNER_MORPH }}>
-            <PluginBanner
-              plugin={plugin}
-              sizes="(min-width: 1280px) 1100px, 100vw"
-              priority
-              rounded="rounded-xl"
-              className="relative aspect-[2/1] w-full shadow-[0_40px_120px_-50px_rgba(0,0,0,0.9)] sm:aspect-[3/1]"
-            />
-          </div>
+        <div className="mb-8" style={{ viewTransitionName: BANNER_MORPH }}>
+          <PluginBanner plugin={plugin} sizes="(min-width: 1280px) 1100px, 100vw" priority rounded="rounded-xl" className="aspect-[2/1] w-full sm:aspect-[3/1]" />
         </div>
 
         <h1 className="disp dp-title">{plugin.name}</h1>

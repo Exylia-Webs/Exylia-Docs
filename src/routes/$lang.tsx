@@ -6,7 +6,7 @@ import { pick } from "@/content/pick";
 import { LANGS, type Lang } from "@/content/registry";
 
 /** The `ui` strings the public pages' client components read (language menu, theme, search, copy buttons, toasts, states); the rest of the catalogue stays out of the HTML. */
-const CLIENT_UI = ["language", "rail", "theme", "inputs", "copy", "display", "announcement", "toast", "emptyState", "errorState", "routeError", "notFound", "footer"] as const;
+const CLIENT_UI = ["language", "rail", "theme", "inputs", "copy", "display", "announcement", "toast", "emptyState", "errorState", "routeError", "notFound", "footer", "front"] as const;
 
 /** Every page under a language: its providers, with only this language's library strings. */
 export const Route = createFileRoute("/$lang")({

@@ -89,7 +89,7 @@ export function KeyNav({ previous, next }: { previous?: string; next?: string })
 /** A small tick shown next to a page the reader has finished. */
 export function ReadTick({ className = "" }: { className?: string }) {
   return (
-    <svg className={`h-3 w-3 shrink-0 text-[#8fffc1]/70 ${className}`} viewBox="0 0 16 16" fill="none" aria-hidden>
+    <svg className={`h-3 w-3 shrink-0 text-good-ink ${className}`} viewBox="0 0 16 16" fill="none" aria-hidden>
       <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

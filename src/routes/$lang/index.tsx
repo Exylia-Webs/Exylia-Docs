@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { DocsLanding } from "@/components/landing/DocsLanding";
+import { Front } from "@/components/front/Front";
 import { LANGS, SITE, toLang } from "@/content/registry";
 import { seo } from "@/seo";
 import { getLanding } from "@/server/docs";
@@ -24,5 +24,5 @@ export const Route = createFileRoute("/$lang/")({
 
 function LandingPage() {
   const lang = toLang(Route.useParams().lang);
-  return <DocsLanding lang={lang} data={Route.useLoaderData()} />;
+  return <Front lang={lang} data={Route.useLoaderData()} />;
 }

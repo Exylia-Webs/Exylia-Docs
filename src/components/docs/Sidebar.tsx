@@ -161,7 +161,7 @@ function NavTree({
             {(() => {
               const done = section.pages.filter((p) => read.includes(p.id)).length;
               return done > 0 ? (
-                <span className={`tabular-nums tracking-normal ${done === section.pages.length ? "text-[#8fffc1]/60" : "text-ink-3"}`}>
+                <span className={`tabular-nums tracking-normal ${done === section.pages.length ? "text-good-ink" : "text-ink-3"}`}>
                   {done}/{section.pages.length}
                 </span>
               ) : null;
@@ -218,7 +218,7 @@ export function Sidebar({
   lang: Lang;
 }) {
   return (
-    <aside ref={ownWheel} className="sticky top-[124px] hidden max-h-[calc(100vh-9.75rem)] w-[248px] shrink-0 overflow-y-auto scroll-thin pb-16 pr-4 lg:block">
+    <aside ref={ownWheel} className="sticky top-[88px] hidden max-h-[calc(100vh-7rem)] w-[248px] shrink-0 overflow-y-auto scroll-thin pb-16 pr-4 lg:block">
       <PluginSwitcher current={plugin} lang={lang} />
       <div className="mt-8">
         <NavTree sections={sections} lang={lang} />
@@ -251,7 +251,7 @@ export function MobileNav({
 
   return (
     <>
-      <div className="sticky top-[93px] z-40 -mx-6 mb-8 border-b border-line bg-canvas/85 px-6 py-3 backdrop-blur-xl lg:hidden">
+      <div className="sticky top-[var(--fx-bar-h)] z-30 -mx-[var(--fx-gutter)] mb-6 border-b border-line bg-canvas/90 px-[var(--fx-gutter)] py-3 backdrop-blur-xl lg:hidden">
         <button onClick={() => setOpen(true)} className="flex w-full min-w-0 items-center gap-2.5 text-left text-ink-2">
           <svg className="h-3.5 w-3.5 shrink-0" viewBox="0 0 16 16" fill="none">
             <path d="M2.5 4h11M2.5 8h11M2.5 12h7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />

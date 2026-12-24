@@ -58,7 +58,7 @@ export function Toc({ headings, minutes }: { headings: Heading[]; minutes: numbe
   if (headings.length === 0) return null;
 
   return (
-    <aside ref={ownWheel} className="sticky top-[124px] hidden max-h-[calc(100vh-9.75rem)] w-[220px] shrink-0 overflow-y-auto scroll-thin pb-16 xl:block 2xl:w-[260px]">
+    <aside ref={ownWheel} className="sticky top-[88px] hidden max-h-[calc(100vh-7rem)] w-[220px] shrink-0 overflow-y-auto scroll-thin pb-16 xl:block 2xl:w-[260px]">
       <p className="eyebrow mb-4">{t.onThisPage}</p>
       <div className="relative">
         <span className="absolute bottom-0 left-0 top-0 w-px bg-sunk" />
@@ -99,5 +99,25 @@ export function Toc({ headings, minutes }: { headings: Heading[]; minutes: numbe
         </a>
       </div>
     </aside>
+  );
+}
+
+/** The same list for screens without the right rail: folded above the article. */
+export function InlineToc({ headings }: { headings: Heading[] }) {
+  const t = useDict().docs;
+  if (headings.length < 3) return null;
+  return (
+    <details className="mb-8 rounded-xl border border-line bg-paper px-4 xl:hidden">
+      <summary className="cursor-pointer py-3 text-ui-sm font-medium text-ink">{t.onThisPage}</summary>
+      <ul className="pb-3">
+        {headings.map((h) => (
+          <li key={h.id}>
+            <a href={`#${h.id}`} className={`block py-2 text-ui-sm text-ink-2 hover:text-ink ${h.level === 3 ? "pl-4" : ""}`}>
+              {h.text}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

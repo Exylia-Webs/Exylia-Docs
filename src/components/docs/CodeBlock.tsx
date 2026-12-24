@@ -28,7 +28,7 @@ export function CodeBlock({
   return (
     <div className="group/code relative">
       {label && (
-        <span className="pointer-events-none absolute right-3.5 top-3 text-ui-sm text-ink-3 transition-opacity duration-300 group-hover/code:opacity-0">
+        <span className="pointer-events-none absolute right-3.5 top-3 text-ui-sm text-ink-3 transition-opacity duration-300 group-hover/code:opacity-0 pointer-coarse:hidden">
           {label}
         </span>
       )}
@@ -40,7 +40,7 @@ export function CodeBlock({
         iconOnly
         label={d.docs.copy}
         value={() => ref.current?.innerText ?? ""}
-        className="absolute right-2.5 top-2.5 opacity-0 transition-opacity duration-300 group-hover/code:opacity-100 focus-visible:opacity-100"
+        className="absolute right-2.5 top-2.5 bg-paper opacity-0 transition-opacity duration-300 group-hover/code:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100"
       />
     </div>
   );
