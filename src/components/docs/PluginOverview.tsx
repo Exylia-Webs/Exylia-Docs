@@ -8,7 +8,7 @@ import { AskPlugin } from "./AskPlugin";
 import { ReadTick, useReadPages } from "./Reading";
 
 /** The pages people come back to look things up in. */
-const MOST_USED = ["commands", "permissions", "configuration", "placeholders", "api"];
+const REFERENCE = ["commands", "permissions", "configuration", "placeholders", "api"];
 
 /** A plugin's first page in the manual: what it is, how to install it, what people look up and what changed. */
 export function PluginOverview({ plugin, sections, firstHref, lang }: { plugin: PluginCard; sections: NavSection[]; firstHref: string; lang: Lang }) {
@@ -18,13 +18,24 @@ export function PluginOverview({ plugin, sections, firstHref, lang }: { plugin: 
   const read = useReadPages(plugin.id);
   const resume = read.length ? flat.find((p) => !read.includes(p.id)) : undefined;
   const install = flat.find((p) => p.id === "installation");
-  const steps = sections[0]?.pages ?? [];
-  const used = MOST_USED.flatMap((id) => flat.find((p) => p.id === id) ?? []);
-  const fresh = flat.filter((p) => p.fresh);
-  const href = (page: { plugin: string; slug: string }) => `/${lang}/docs/${page.plugin}/${page.slug}/`;
-  const get = plugin.purchase ?? plugin.download;
+  const reference = REFERENCE.flatMap((id) => flat.find((p) => p.id === id) ?? []);
   const heading = "mb-2 text-ui-sm font-semibold text-ink-3";
-  const row = "flex min-h-11 flex-wrap items-baseline gap-x-3 border-b border-line py-2.5 hover:text-accent-ink";
+  const href = (page: { plugin: string; slug: string }) => `/${lang}/docs/${page.plugin}/${page.slug}/`;
+  // Each page is linked once: the button, then the first steps, then the reference, then what is left.
+  const start = resume ?? install;
+  const steps = (sections[0]?.pages ?? []).filter((p) => p !== start);
+  const shown = new Set([start, ...steps, ...reference]);
+  const rest = sections.map((s) => ({ ...s, pages: s.pages.filter((p) => !shown.has(p)) })).filter((s) => s.pages.length);
+  const updated = flat.some((p) => p.fresh);
+  const get = plugin.purchase ?? plugin.download;
+  const mark = (page: (typeof flat)[number]) => (
+    <>
+      {page.badge && <span className="font-normal text-ink-3">· {page.badge}</span>}
+      {page.fresh && <span className="font-normal text-accent-ink">· {t.updated}</span>}
+      {read.includes(page.id) && <ReadTick />}
+    </>
+  );
+  const link = "flex min-h-8 items-center gap-2 text-ui-sm text-ink-2 hover:text-ink pointer-coarse:min-h-11";
 
   return (
     <div className="pb-6">
@@ -42,19 +53,9 @@ export function PluginOverview({ plugin, sections, firstHref, lang }: { plugin: 
       <section aria-labelledby="ov-install" className="mt-8 rounded-2xl border border-line bg-paper p-5">
         <h2 id="ov-install" className="fx-h3">{d.front.install}</h2>
         {install?.description && <p className="mt-1 max-w-2xl text-ui-sm text-ink-2">{install.description}</p>}
-        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-ui-sm">
-          {steps.map((page) => (
-            <li key={page.slug}>
-              <Link href={href(page)} className="inline-flex min-h-9 items-center gap-1.5 font-medium text-ink underline decoration-line-2 underline-offset-4 hover:decoration-accent">
-                {page.title}
-                {read.includes(page.id) && <ReadTick />}
-              </Link>
-            </li>
-          ))}
-        </ul>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link href={resume ? href(resume) : install ? href(install) : firstHref} className={`${buttonClass("primary", "md")} max-w-full`}>
-            <span className="truncate">{resume ? t.continue.replace("{title}", resume.title) : t.start}</span>
+          <Link href={start ? href(start) : firstHref} className={`${buttonClass("primary", "md")} max-w-full`}>
+            <span className="truncate">{resume ? t.continue.replace("{title}", resume.title) : (install?.title ?? t.start)}</span>
           </Link>
           {get && (
             <a href={get} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "md")}>
@@ -63,62 +64,51 @@ export function PluginOverview({ plugin, sections, firstHref, lang }: { plugin: 
           )}
           <a href={SITE.discord} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost", "md")}>{t.support}</a>
         </div>
+        <ul className="mt-3 flex flex-wrap gap-x-6">
+          {steps.map((page) => (
+            <li key={page.slug}>
+              <Link href={href(page)} className={link}>{page.title} {mark(page)}</Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <AskPlugin name={plugin.name} lang={lang} />
 
-      <div className="mt-10 grid gap-10 md:grid-cols-2">
-        {used.length > 0 && (
-          <section>
-            <h2 className={heading}>{t.mostUsed}</h2>
-            <ul>
-              {used.map((page) => (
-                <li key={page.slug}>
-                  <Link href={href(page)} className={row}>
-                    <b className="font-semibold">{page.title}</b>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        {fresh.length > 0 && (
-          <section>
-            <h2 className={heading}>{t.news.replace("{v}", plugin.version)}</h2>
-            <ul>
-              {fresh.map((page) => (
-                <li key={page.slug}>
-                  <Link href={href(page)} className={row}>
-                    <b className="font-semibold">{page.title}</b>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
+      {reference.length > 0 && (
+        <section className="mt-10">
+          <h2 className={heading}>{t.reference}</h2>
+          <ul className="grid grid-cols-2 gap-x-6 md:grid-cols-3">
+            {reference.map((page) => (
+              <li key={page.slug}>
+                <Link href={href(page)} className="flex min-h-11 flex-wrap items-center gap-x-2 border-b border-line font-semibold hover:text-accent-ink">
+                  {page.title} {mark(page)}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
-      <section className="mt-10">
-        <h2 className={heading}>{t.allPages}</h2>
-        <div className="columns-1 gap-10 sm:columns-2 xl:columns-3">
-          {sections.map((section) => (
-            <div key={section.label} className="mb-6 break-inside-avoid">
-              <h3 className="border-b border-line pb-1.5 text-ui-sm font-semibold text-ink">{section.label}</h3>
-              <ul className="pt-1">
+      {/* From 1024px the side column lists every page; under it, they wait folded. */}
+      {rest.length > 0 && (
+        <details className="mt-8 rounded-xl border border-line bg-paper px-4 lg:hidden">
+          <summary className="cursor-pointer py-3 text-ui-sm font-medium text-ink">{t.morePages}</summary>
+          {rest.map((section) => (
+            <div key={section.label} className="pb-3">
+              <h3 className="text-ui-sm font-semibold text-ink-3">{section.label}</h3>
+              <ul>
                 {section.pages.map((page) => (
                   <li key={page.slug}>
-                    <Link href={href(page)} className="flex min-h-8 items-center gap-2 text-ui-sm text-ink-2 hover:text-ink pointer-coarse:min-h-11">
-                      {page.title}
-                      {page.badge && <span className="text-ink-3">· {page.badge}</span>}
-                      {read.includes(page.id) && <ReadTick />}
-                    </Link>
+                    <Link href={href(page)} className={link}>{page.title} {mark(page)}</Link>
                   </li>
                 ))}
               </ul>
             </div>
           ))}
-        </div>
-      </section>
+        </details>
+      )}
+      {updated && <p className="mt-6 text-ui-sm text-ink-3">{t.updatedNote.replace("{v}", plugin.version)}</p>}
     </div>
   );
 }

@@ -5,15 +5,15 @@ import { SearchInput } from "@exylia-webs/ui";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { SearchEntry } from "@/lib/docs";
-import { SearchHits, toRow } from "@/components/SearchHits";
+import { NoResults, SearchHits, toRow } from "@/components/SearchHits";
 import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
-import { byPlugin, prepare, rank, type Hit, type Prepared } from "@/lib/search-rank";
+import { byPlugin, correct, prepare, rank, type Hit, type Prepared } from "@/lib/search-rank";
 
-export { prepare, rank, type Hit, type Prepared };
+export { correct, prepare, rank, type Hit, type Prepared };
 
 /** Where a hit opens. */
-export const hitHref = (lang: Lang, hit: Hit) => `/${lang}/docs/${hit.plugin}/${hit.slug}/${hit.section ? `#${hit.section.id}` : ""}`;
+export const hitHref = (lang: Lang, hit: Hit) => `/${lang}/docs/${hit.plugin}/${hit.slug ? `${hit.slug}/` : ""}${hit.section ? `#${hit.section.id}` : ""}`;
 
 /** One request per language per page load, shared by every open of the dialog. */
 const indexes = new Map<Lang, Promise<SearchEntry[]>>();
@@ -63,6 +63,7 @@ export function SearchDialog({
   // Typing stays responsive on a phone: ranking catches up instead of blocking each key.
   const deferredQuery = useDeferredValue(query);
   const hits = useMemo(() => byPlugin(rank(prepared, deferredQuery)), [prepared, deferredQuery]);
+  const searched = useMemo(() => correct(prepared, deferredQuery), [prepared, deferredQuery]);
 
   useEffect(() => setCursor(0), [query]);
 
@@ -143,11 +144,7 @@ export function SearchDialog({
                 </p>
               )}
 
-              {query && entries && hits.length === 0 && (
-                <p className="px-3 py-8 text-center text-ui-sm text-ink-3">
-                  {d.search.noResults} <span className="text-ink-2">{query}</span>
-                </p>
-              )}
+              {query && entries && hits.length === 0 && <NoResults lang={lang} query={query} onPick={onClose} />}
 
               {!query && (
                 <p className="px-3 py-8 text-center text-ui-sm text-ink-3">
@@ -156,7 +153,7 @@ export function SearchDialog({
               )}
 
               <ul>
-                <SearchHits rows={hits.map((hit) => toRow(hit, hitHref(lang, hit), deferredQuery))} query={deferredQuery} cursor={cursor} setCursor={setCursor} id="search-hit" onPick={onClose} />
+                <SearchHits rows={hits.map((hit) => toRow(hit, hitHref(lang, hit), searched))} query={searched} cursor={cursor} setCursor={setCursor} id="search-hit" onPick={onClose} />
               </ul>
             </div>
 

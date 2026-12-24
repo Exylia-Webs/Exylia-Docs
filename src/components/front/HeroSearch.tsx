@@ -4,12 +4,11 @@ import { Kbd } from "@exylia-webs/ui";
 import { useRouter } from "@tanstack/react-router";
 import { useDeferredValue, useEffect, useId, useMemo, useRef, useState } from "react";
 import { ModK } from "@/components/ModK";
-import { SearchHits, toRow, type Row } from "@/components/SearchHits";
+import { NoResults, SearchHits, toRow, type Row } from "@/components/SearchHits";
 import { useSearchHotkey } from "@/components/searchHotkey";
 import type { Lang } from "@/content/registry";
 import { useDict } from "@/content/useDict";
 import { byPlugin, type Prepared } from "@/lib/search-rank";
-import type { LandingPlugin } from "@/server/docs";
 
 /** The three things people come for most, plus the API: the page ids each one covers. */
 const TASKS = { all: null, install: ["installation"], commands: ["commands", "permissions"], config: ["configuration", "placeholders"], api: ["api"] };
@@ -19,7 +18,7 @@ type Task = keyof typeof TASKS;
 const load = () => import("@/components/Search");
 
 /** The field of the front page: results open under it as the reader types. */
-export function HeroSearch({ lang, plugins, total }: { lang: Lang; plugins: LandingPlugin[]; total: number }) {
+export function HeroSearch({ lang, total }: { lang: Lang; total: number }) {
   const t = useDict().front;
   const s = useDict().search;
   const router = useRouter();
@@ -52,19 +51,13 @@ export function HeroSearch({ lang, plugins, total }: { lang: Lang; plugins: Land
   }, [index, task]);
 
   const rows = useMemo<Row[]>(() => {
-    const q = deferred.toLowerCase();
-    const found: Row[] =
-      q && task === "all"
-        ? plugins
-            .filter((p) => !p.href && p.name.toLowerCase().includes(q))
-            .slice(0, 3)
-            .map((p) => ({ href: `/${lang}/docs/${p.id}/`, plugin: p.id, pluginName: p.name, text: p.tagline }))
-        : [];
-    if (!index) return found;
     // A task picked with nothing typed lists that page for every plugin.
+    if (!index) return [];
+    const searched = index.m.correct(index.entries, deferred);
     const hits = deferred ? index.m.rank(scoped, deferred, 8) : task === "all" ? [] : scoped.map((p) => ({ ...p.entry, score: 0, section: undefined }));
-    return byPlugin([...found, ...hits.map((h) => toRow(h, index.m.hitHref(lang, h), deferred))]);
-  }, [deferred, task, plugins, index, scoped, lang]);
+    // A scope asks for one kind of page, never a plugin's own.
+    return byPlugin(hits.filter((h) => task === "all" || h.slug).map((h) => toRow(h, index.m.hitHref(lang, h), searched)));
+  }, [deferred, task, index, scoped, lang]);
 
   useEffect(() => setCursor(0), [deferred, task]);
   useEffect(() => {
@@ -146,11 +139,12 @@ export function HeroSearch({ lang, plugins, total }: { lang: Lang; plugins: Land
 
       <div className="d-results" hidden={!shown}>
         <ul role="listbox" id={list} aria-label={t.pages}>
-          <SearchHits rows={rows} query={deferred} cursor={cursor} setCursor={setCursor} id={list} />
+          <SearchHits rows={rows} query={index ? index.m.correct(index.entries, deferred) : deferred} cursor={cursor} setCursor={setCursor} id={list} />
         </ul>
         <p className="d-status" role="status">
-          {failed ? s.failed : !index ? s.loading : deferred && rows.length === 0 ? `${s.noResults} ${deferred}` : ""}
+          {failed ? s.failed : !index ? s.loading : ""}
         </p>
+        {index && deferred && rows.length === 0 && <NoResults lang={lang} query={deferred} />}
       </div>
     </div>
   );

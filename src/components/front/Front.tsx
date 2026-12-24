@@ -114,7 +114,7 @@ export function Front({ lang, data }: { lang: Lang; data: Landing }) {
         <div className="d-lead">
           <h1>{t.title}</h1>
           <p>{t.lead}</p>
-          <HeroSearch lang={lang} plugins={data.plugins} total={data.totalPages} />
+          <HeroSearch lang={lang} total={data.totalPages} />
           <div className="d-recent" data-shared={recent.length ? undefined : ""}>
             <h2>{recent.length ? t.recent : t.shared}</h2>
             <ul>

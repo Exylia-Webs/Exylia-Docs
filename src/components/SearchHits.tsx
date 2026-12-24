@@ -1,5 +1,7 @@
-import { IntentLink as Link } from "@exylia-webs/ui";
+import { IntentLink, IntentLink as Link } from "@exylia-webs/ui";
 import { PluginArt } from "@/components/PluginArt";
+import { SITE, type Lang } from "@/content/registry";
+import { useDict } from "@/content/useDict";
 import { marked, snippet, terms, type Hit } from "@/lib/search-rank";
 
 export type Row = { href: string; plugin: string; pluginName: string; page?: string; text: string };
@@ -9,7 +11,7 @@ export const toRow = (hit: Omit<Hit, "score">, href: string, query: string): Row
   href,
   plugin: hit.plugin,
   pluginName: hit.pluginName,
-  page: hit.section ? `${hit.title} › ${hit.section.text}` : hit.title,
+  page: !hit.slug ? undefined : hit.section ? `${hit.title} › ${hit.section.text}` : hit.title,
   text: snippet(hit.haystack, query ? terms(query, hit.pluginName) : [], hit.description),
 });
 
@@ -53,4 +55,21 @@ export function SearchHits({ rows, query, cursor, setCursor, id, onPick }: { row
       </li>
     );
   });
+}
+
+/** Nothing matched: what was typed, and the two ways on. */
+export function NoResults({ lang, query, onPick }: { lang: Lang; query: string; onPick?: () => void }) {
+  const d = useDict();
+  const link = "inline-flex min-h-10 items-center font-medium text-ink underline decoration-line-2 underline-offset-4";
+  return (
+    <div className="px-3 py-4 text-ui-sm text-ink-3">
+      <p>
+        {d.search.noResults} <span className="text-ink">{query}</span>. {d.search.tryOther}
+      </p>
+      <p className="mt-1 flex flex-wrap gap-x-5">
+        <IntentLink href={`/${lang}/#plugins`} onClick={onPick} className={link}>{d.search.allPlugins}</IntentLink>
+        <a href={SITE.discord} target="_blank" rel="noopener noreferrer" className={link}>{d.front.helpDiscord}</a>
+      </p>
+    </div>
+  );
 }
