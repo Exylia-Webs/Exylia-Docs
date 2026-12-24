@@ -77,12 +77,6 @@ export function PluginOverview({
             <span className="truncate">{resume && done > 0 ? d.docs.continue.replace("{title}", resume.title) : d.docs.start}</span>
             {arrow}
           </Link>
-          {(plugin.purchase ?? plugin.download) && (
-            <a href={plugin.purchase ?? plugin.download} target="_blank" rel="noopener noreferrer" className={landingButtonClass("paper", "lg")}>
-              {(plugin.purchase ? d.docs.buy : d.docs.download)}
-              <span aria-hidden>↗</span>
-            </a>
-          )}
           <a href={SITE.discord} target="_blank" rel="noopener noreferrer" className={landingButtonClass("ghost", "lg")}>
             {d.docs.support}
             <span aria-hidden>↗</span>

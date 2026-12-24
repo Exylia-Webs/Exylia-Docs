@@ -52,10 +52,6 @@ export type Plugin = {
    * breaking the layout.
    */
   banner: string;
-  /** BuiltByBit resource page. Absent for what is not sold on its own. */
-  purchase?: string;
-  /** GitHub releases of a free, open-source plugin; shown in place of `purchase`. */
-  download?: string;
   /** Sidebar structure. Empty for plugins whose docs are not written yet. */
   nav: NavGroup[];
   /** Runs without ExyliaLib: its sidebar does not get the shared "Customise" group. */
@@ -67,8 +63,8 @@ export const SITE = {
   url: "https://docs.exylia.net",
   discord: "https://discord.exylia.net",
   hub: "https://hub.exylia.net",
-  /** Every resource on BuiltByBit, where the licences are actually sold. */
-  store: "https://builtbybit.com/creators/diground.202077/",
+  /** Our plugin store. Never linked from a plugin's pages: marketplace listings point at them. */
+  store: "https://plugins.exylia.net",
   /** Free plugins. */
   modrinth: "https://modrinth.com/user/ExyliaServices",
   description: {
@@ -2615,7 +2611,6 @@ export const plugins: Plugin[] = [
     category: { en: "PvP and events", es: "PvP y eventos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/ffa/ExyliaFFABanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-ffa-core-ffa-kitpvp-system.95568/",
     tags: [
       { en: "Arenas", es: "Arenas" },
       { en: "Kits", es: "Kits" },
@@ -2637,7 +2632,6 @@ export const plugins: Plugin[] = [
     category: { en: "Full game modes", es: "Modos completos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/practice/ExyliaPracticeCoreBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-practicecore-ranked-duels.123130/",
     tags: [
       { en: "Queue", es: "Colas" },
       { en: "ELO", es: "ELO" },
@@ -2662,7 +2656,6 @@ export const plugins: Plugin[] = [
     category: { en: "PvP and events", es: "PvP y eventos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/capture/ExyliaCaptureBanner.webp",
-    purchase: "https://builtbybit.com/resources/exyliacapture-koth-conquest-dtc-more.105758/",
     tags: [
       { en: "KOTH", es: "KOTH" },
       { en: "Conquest", es: "Conquest" },
@@ -2684,7 +2677,6 @@ export const plugins: Plugin[] = [
     category: { en: "Cosmetics", es: "Cosméticos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/kill-effect/ExyliaKillEffectBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-killeffects-eula-friendly.79398/",
     tags: [
       { en: "Displays", es: "Displays" },
       { en: "Cosmetic", es: "Cosmético" },
@@ -2705,7 +2697,6 @@ export const plugins: Plugin[] = [
     category: { en: "Cosmetics", es: "Cosméticos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/hit-effect/ExyliaHitEffectBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-hiteffect-eula-friendly.79413/",
     tags: [
       { en: "Displays", es: "Displays" },
       { en: "Combat", es: "Combate" },
@@ -2746,7 +2737,6 @@ export const plugins: Plugin[] = [
     category: { en: "Cosmetics", es: "Cosméticos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/armor-trims/ExyliaArmorTrimsBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-armortrim-eula-friendly.79414/",
     tags: [
       { en: "Trims", es: "Trims" },
       { en: "Cosmetic", es: "Cosmético" },
@@ -2767,7 +2757,6 @@ export const plugins: Plugin[] = [
     category: { en: "Cosmetics", es: "Cosméticos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/armor-skin/ExyliaArmorSkinBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-armorskin-eula-friendly.123499/",
     tags: [
       { en: "Skins", es: "Skins" },
       { en: "Cosmetic", es: "Cosmético" },
@@ -2789,7 +2778,6 @@ export const plugins: Plugin[] = [
     category: { en: "Cosmetics", es: "Cosméticos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/arrows/ExyliaArrowsBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-arrows-eula-friendly.99752/",
     tags: [
       { en: "Displays", es: "Displays" },
       { en: "Projectiles", es: "Proyectiles" },
@@ -2810,7 +2798,6 @@ export const plugins: Plugin[] = [
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/shields/ExyliaShieldsBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-shields-eula-friendly.99717/",
     tags: [
       { en: "Shields", es: "Escudos" },
       { en: "Editor", es: "Editor" },
@@ -2853,7 +2840,6 @@ export const plugins: Plugin[] = [
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/clans/ExyliaClansBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-clans.123502/",
     tags: [
       { en: "Clans", es: "Clanes" },
       { en: "Claims", es: "Terrenos" },
@@ -2875,7 +2861,6 @@ export const plugins: Plugin[] = [
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/classes/ExyliaClassesBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-classes-modern-hcf-classes-pvp.81542/",
     tags: [
       { en: "Classes", es: "Clases" },
       { en: "HCF", es: "HCF" },
@@ -2897,7 +2882,6 @@ export const plugins: Plugin[] = [
     category: { en: "PvP and events", es: "PvP y eventos" },
     minecraft: "1.21.1+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/events/ExyliaEventsBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-events-core-22-minigames.95715/",
     tags: [
       { en: "Minigames", es: "Minijuegos" },
       { en: "Teams", es: "Equipos" },
@@ -2918,7 +2902,6 @@ export const plugins: Plugin[] = [
     status: "stable",
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21+",
-    purchase: "https://builtbybit.com/resources/exylia-mines.129495/",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/mines/ExyliaMinesBanner.webp",
     tags: [
       { en: "Mines", es: "Minas" },
@@ -2940,7 +2923,6 @@ export const plugins: Plugin[] = [
     status: "stable",
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21+",
-    purchase: "https://builtbybit.com/resources/exylia-protections.129494/",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/protections/ExyliaProtectionsBanner.webp",
     tags: [
       { en: "Protections", es: "Protecciones" },
@@ -2963,7 +2945,6 @@ export const plugins: Plugin[] = [
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/specials/ExyliaSpecialsBanner.webp",
-    purchase: "https://builtbybit.com/resources/exyliaspecials.49406/",
     tags: [
       { en: "Items", es: "Ítems" },
       { en: "PvP", es: "PvP" },
@@ -2986,7 +2967,6 @@ export const plugins: Plugin[] = [
     category: { en: "Economy and rewards", es: "Economía y premios" },
     minecraft: "1.21.1+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/crates/ExyliaCratesBanner.webp",
-    purchase: "https://builtbybit.com/resources/exyliacrates.132054/",
     tags: [
       { en: "Crates", es: "Cajas" },
       { en: "Animations", es: "Animaciones" },
@@ -3029,7 +3009,6 @@ export const plugins: Plugin[] = [
     category: { en: "Economy and rewards", es: "Economía y premios" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/tabletop/ExyliaTabletopBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-tabletop-18-board-card-duels.134403/",
     tags: [
       { en: "Minigames", es: "Minijuegos" },
       { en: "Duels", es: "Duelos" },
@@ -3047,7 +3026,6 @@ export const plugins: Plugin[] = [
       es: "Duelos 1v1 de survival que se inician con /duel y se configuran en una sola pantalla, con el inventario propio de los jugadores (sin riesgo o a riesgo), un kit del servidor o el kit de otro plugin como el kit aleatorio de RandomKits, cada kit con sus propias flags de arena y reglas (estado inicial, combate, golpes para ganar, profundidad de caída, rondas al mejor de N), en arenas que se guardan, se copian y se regeneran solas, con apuestas de dinero con impuesto como sumidero y apuestas de objetos en una ventana de intercambio entre los dos retenidas por un depósito que sobrevive a crashes, desconexiones y reinicios, opciones, esperas, límites de apuesta e impuesto por rango, una vista del inventario al final del duelo y revancha, historial de duelos y repeticiones, espectadores, estadísticas y clasificaciones, y duelos con kit en red en un servidor de arenas.",
     },
     version: "1.3.0",
-    purchase: "https://builtbybit.com/resources/exylia-duels.134726/",
     status: "stable",
     category: { en: "PvP and events", es: "PvP y eventos" },
     minecraft: "1.21.1+",
@@ -3069,7 +3047,6 @@ export const plugins: Plugin[] = [
       es: "Arenas PvP listas para usar donde cada vida tira sus objetos pieza a pieza de un único conjunto por rareza, arenas aleatorias o de draft con rerolls y distribuciones de la barra guardadas, rachas que mejoran el equipo, niveles, prestigio, mejoras, perks y misiones, eventos y temporadas, servidores de una red funcionando como uno solo, un kit aleatorio en ExyliaDuels y el editor web.",
     },
     version: "1.1.0",
-    purchase: "https://builtbybit.com/resources/exylia-randomkitscore.134730/",
     status: "beta",
     category: { en: "Full game modes", es: "Modos completos" },
     minecraft: "1.21.4+",
@@ -3112,7 +3089,6 @@ export const plugins: Plugin[] = [
       es: "Recompensas diarias, semanales y mensuales con rachas y congelaciones de racha, recompensas con espera, de una vez, de tiempo de juego y de condición, calendarios de conexión con recuperación pagada, códigos de /redeem, zonas AFK que pagan más cuanto más se quedan los jugadores, votos de NuVotifier con rachas diarias y una fiesta de votos de red que puede enviar una piñata de ExyliaMobs, y referidos que se pagan cuando el jugador nuevo se asienta, todo creado y editado en el juego y guardado en una base de datos para que cada recompensa se pague una vez en toda la red.",
     },
     version: "1.1.0",
-    purchase: "https://builtbybit.com/resources/exylia-rewards.134729/",
     status: "beta",
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21.4+",
@@ -3134,7 +3110,6 @@ export const plugins: Plugin[] = [
       es: "Un combat tag que decide él mismo o DeluxeCombat, CelestCombat o PvPManager, con castigo y NPCs por desconexión, todas las restricciones que necesita un jugador en combate, una barrera PvP en el borde de las zonas seguras de WorldGuard, Lands, GriefPrevention, Towny y SuperiorSkyblock2, cooldowns de ítems por mundo y región, un interruptor de PvP, protección de novatos, al reaparecer y del botín, estadísticas y clasificaciones, anti farmeo de kills, recompensas, rachas y recompensas por cabeza, mensajes de muerte, nametags y un combate que sigue al jugador por todo un proxy, en diecinueve módulos que se activan por separado.",
     },
     version: "1.3.0",
-    purchase: "https://builtbybit.com/resources/exylia-combat.134727/",
     status: "stable",
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21+",
@@ -3156,7 +3131,6 @@ export const plugins: Plugin[] = [
       es: "Bienvenidas, tutoriales y cadenas de misiones como recorridos de pasos que reaccionan a lo que los jugadores hacen de verdad — veintidós tipos de objetivo, desde llegar a un lugar o hablar con un NPC hasta craftear, minar o los eventos de otro plugin de Exylia — mostrados en el mundo solo para cada jugador con un panel flotante, un faro, huellas por rutas grabadas, un waypoint en la barra localizadora y brillo, con diálogos RPG y un modo concentración que mantiene a los jugadores en el recorrido, abiertos con cinemáticas grabadas en el juego que esperan a quien las ve, con escenas, actores y respuestas que ramifican la historia, seguidos en una pantalla nativa de recorrido, creados en un editor en el juego que se aplica sin recargar, y medidos con un embudo de retención que señala el paso que pierde más jugadores.",
     },
     version: "1.2.0",
-    purchase: "https://builtbybit.com/resources/exylia-jorney.136372/",
     status: "beta",
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21.4+",
@@ -3178,7 +3152,6 @@ export const plugins: Plugin[] = [
       es: "Casa de subastas, subastas con tiempo y pujas automáticas, pedidos de compra, un bazar con libro de órdenes, una tienda del servidor de tiendas anidadas editada en el juego con cupones, regalos y carrito, /sell con lista de precios, varitas de venta y autoventa, e intercambios cara a cara seguros, con grupos de red, un índice de precios compartido, un solo buzón /collect y webhooks de Discord.",
     },
     version: "1.3.0",
-    purchase: "https://builtbybit.com/resources/exyliamarket.132053/",
     status: "stable",
     category: { en: "Economy and rewards", es: "Economía y premios" },
     minecraft: "1.21.1+",
@@ -3200,7 +3173,6 @@ export const plugins: Plugin[] = [
       es: "Spawners con Toque de seda que van directos al inventario y se apilan en un solo bloque, almacén virtual con tope en vez de mobs en el suelo, todos los mobs vanilla más tipos de objeto y de ExyliaMobs, tiers con cuatro líneas de mejora, potenciadores temporales, venta a los precios del servidor con autoventa y varitas de venta de ExyliaMarket (siempre cobra el dueño), corrupción que se purifica en el sitio, jugadores de confianza, comprobación de protecciones, hologramas, anti-ESP, listado y venta en toda la red, editores en el juego, un panel de economía con alertas de Discord e importadores desde SmartSpawner, WildStacker y RoseStacker.",
     },
     version: "1.1.0",
-    purchase: "https://builtbybit.com/resources/exylia-spawners.136376/",
     status: "beta",
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21.4+",
@@ -3222,7 +3194,6 @@ export const plugins: Plugin[] = [
       es: "Doce trabajos listos con 21 tipos de acción, una guardia económica (ritmo de presupuesto, tasa de mercado con calentamiento, fatiga, límites, panel e informe semanal de Discord), reglas antiexploit, niveles, ranuras y unión automática, mejoras definidas como datos con estrellas de prestigio, órdenes de trabajo con depósito en custodia y órdenes del servidor, editores en el juego y web, importadores desde Jobs Reborn, EcoJobs, ExcellentJobs y AdvancedJobs, y soporte de red.",
     },
     version: "1.1.0",
-    purchase: "https://builtbybit.com/resources/exylia-jobs.136377/",
     status: "beta",
     category: { en: "Economy and rewards", es: "Economía y premios" },
     minecraft: "1.21.4+",
@@ -3370,7 +3341,6 @@ export const plugins: Plugin[] = [
       es: "58 especies de mascotas dibujadas como modelos 3D con paquetes, sin resource pack. Los jugadores las hacen nacer de huevos normales y de temporada con pity, las suben de nivel jugando, las evolucionan y fusionan, lanzan sus habilidades, las ven pelear en uno de seis papeles, las montan y las visten con aspectos temáticos y sombreros. Pantallas con menús de cofre como alternativa, panel de staff con Estudio de mascotas, especies propias desde Blockbench e importación desde EcoPets y SimplePets. Construido sobre ExyliaLib.",
     },
     version: "1.0.0",
-    purchase: "https://plugins.exylia.net/exylia-pets",
     status: "stable",
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21.1+ · Folia 1.21.4+",
@@ -3434,7 +3404,6 @@ export const plugins: Plugin[] = [
       es: "Contenido para tus zonas de combate, todo creado en el juego: suministros que caen en paracaídas sobre las áreas de los envoys según un horario, con niveles, tablas de botín y tiempos propios; potenciadores que giran en puntos fijos o en cualquier lugar de un área y dan efectos y recompensas; cofres y barriles que se rellenan desde la tabla de botín de una plantilla con un holograma de cuenta atrás; zonas que se restauran desde una captura con un temporizador o al quedar inactivas; y salas de duelo que se cierran con un borde, pagan al ganador y se reconstruyen. Flags de región para zonas y salas, multiplicadores de recompensas y anuncios que cada jugador puede silenciar.",
     },
     version: "1.1.0",
-    purchase: "https://builtbybit.com/resources/exylia-warzone.136374/",
     status: "beta",
     category: { en: "PvP and events", es: "PvP y eventos" },
     minecraft: "1.21.1+",
@@ -3460,7 +3429,6 @@ export const plugins: Plugin[] = [
     category: { en: "Staff and server", es: "Staff y servidor" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/displays/ExyliaDisplaysBanner.webp",
-    download: "https://modrinth.com/plugin/exyliadisplays",
     tags: [
       { en: "Holograms", es: "Hologramas" },
       { en: "NPCs", es: "NPCs" },
@@ -3482,7 +3450,6 @@ export const plugins: Plugin[] = [
     category: { en: "Staff and server", es: "Staff y servidor" },
     minecraft: "Velocity 3.4+ · BungeeCord",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/proxy-utils/ExyliaProxyUtilsBanner.webp",
-    download: "https://github.com/Exylia-Plugins/ExyliaProxyUtils/releases",
     tags: [
       { en: "Proxy", es: "Proxy" },
       { en: "Velocity", es: "Velocity" },
@@ -3506,7 +3473,6 @@ export const plugins: Plugin[] = [
     category: { en: "Economy and rewards", es: "Economía y premios" },
     minecraft: "1.21.4+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/economy/ExyliaEconomyBanner.webp",
-    download: "https://modrinth.com/plugin/exyliaeconomy",
     tags: [
       { en: "Economy", es: "Economía" },
       { en: "Vault", es: "Vault" },
@@ -3528,7 +3494,6 @@ export const plugins: Plugin[] = [
     category: { en: "Survival and worlds", es: "Supervivencia y mundos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/graves/ExyliaGravesBanner.webp",
-    download: "https://modrinth.com/plugin/exyliagraves",
     tags: [
       { en: "Graves", es: "Tumbas" },
       { en: "Network", es: "Red" },
@@ -3549,7 +3514,6 @@ export const plugins: Plugin[] = [
     category: { en: "Staff and server", es: "Staff y servidor" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/player-vaults/ExyliaPlayerVaultsBanner.webp",
-    download: "https://modrinth.com/plugin/exyliaplayervaults",
     tags: [
       { en: "Vaults", es: "Baúles" },
       { en: "Storage", es: "Almacenamiento" },
@@ -3571,7 +3535,6 @@ export const plugins: Plugin[] = [
     category: { en: "Cosmetics", es: "Cosméticos" },
     minecraft: "1.21.4+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/killcam/ExyliaKillCamBanner.webp",
-    download: "https://github.com/Exylia-Plugins/ExyliaKillCam/releases",
     tags: [
       { en: "Killcam", es: "Killcam" },
       { en: "Replays", es: "Repeticiones" },
@@ -3592,7 +3555,6 @@ export const plugins: Plugin[] = [
     category: { en: "Staff and server", es: "Staff y servidor" },
     minecraft: "1.21.1+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/lobby/ExyliaLobbyBanner.webp",
-    download: "https://github.com/Exylia-Plugins/ExyliaLobby/releases",
     tags: [
       { en: "Lobby", es: "Lobby" },
       { en: "Parkour", es: "Parkour" },
@@ -3614,7 +3576,6 @@ export const plugins: Plugin[] = [
     category: { en: "Staff and server", es: "Staff y servidor" },
     minecraft: "1.17+ · Velocity 3 · BungeeCord",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/link/ExyliaLinkBanner.webp",
-    download: "https://github.com/Exylia-Plugins/ExyliaLink/releases",
     tags: [
       { en: "Discord", es: "Discord" },
       { en: "Network", es: "Red" },
@@ -3640,7 +3601,6 @@ export const plugins: Plugin[] = [
     category: { en: "PvP and events", es: "PvP y eventos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/sandbox/ExyliaSandBoxBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-sandbox.123503/",
     tags: [
       { en: "PvP", es: "PvP" },
       { en: "Worlds", es: "Mundos" },
@@ -3683,7 +3643,6 @@ export const plugins: Plugin[] = [
     category: { en: "PvP and events", es: "PvP y eventos" },
     minecraft: "1.21.9+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/bot/ExyliaPracticeBotBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-practicebot-crystal-mace-pvp.90881/",
     tags: [
       { en: "PvP", es: "PvP" },
       { en: "Training", es: "Entrenamiento" },
@@ -3705,7 +3664,6 @@ export const plugins: Plugin[] = [
     category: { en: "PvP and events", es: "PvP y eventos" },
     minecraft: "1.21+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/totem-trainer/ExyliaTotemTrainerBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-totemtrainer.124009/",
     tags: [
       { en: "Totems", es: "Tótems" },
       { en: "Duels", es: "Duelos" },
@@ -3727,7 +3685,6 @@ export const plugins: Plugin[] = [
     category: { en: "PvP and events", es: "PvP y eventos" },
     minecraft: "1.21.4+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/aim-trainer/ExyliaAimTrainerBanner.webp",
-    purchase: "https://builtbybit.com/resources/exyliaaimtrainer.126052/",
     tags: [
       { en: "Aim", es: "Puntería" },
       { en: "Duels", es: "Duelos" },
@@ -3749,7 +3706,6 @@ export const plugins: Plugin[] = [
     category: { en: "Staff and server", es: "Staff y servidor" },
     minecraft: "1.21.1+",
     banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/staff/ExyliaStaffBanner.webp",
-    purchase: "https://builtbybit.com/resources/exylia-staff.123500/",
     tags: [
       { en: "Staff mode", es: "Modo staff" },
       { en: "Vanish", es: "Vanish" },

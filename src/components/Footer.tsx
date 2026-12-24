@@ -14,7 +14,6 @@ export function Footer({ lang }: { lang: Lang; tinted?: boolean }) {
       blurb={f.blurb}
       links={[
         { href: SITE.discord, label: f.support },
-        { href: SITE.store, label: f.store },
         { href: SITE.modrinth, label: "Modrinth" },
         { href: SITE.hub, label: "Exylia Hub" },
         { href: `${HUB_LEGAL}/${lang}/legal`, label: f.legal },

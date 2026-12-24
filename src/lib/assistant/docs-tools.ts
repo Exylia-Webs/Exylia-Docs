@@ -344,7 +344,7 @@ export function docsTools(lang: Lang): AssistantTool[] {
 export function docsKnowledge(lang: Lang, currentPlugin?: string): string {
   const current = currentPlugin ? getPlugin(currentPlugin) : undefined;
   const catalogue = documentedPlugins.map((p) => `- ${p.name} (\`${p.id}\`, ${p.category[DEFAULT_LANG]}, v${p.version}, MC ${p.minecraft}): ${p.tagline[DEFAULT_LANG]}`).join("\n");
-  return `Exylia makes Minecraft server plugins (Java; Spigot, Paper and Folia). Every Exylia plugin builds on ExyliaLib (\`exylialib\`), the shared library. Licences are sold on BuiltByBit (${SITE.store}); free plugins are published on Modrinth (${SITE.modrinth}). ${SITE.name} (${SITE.url}) is the official documentation, in English and Spanish: per plugin, installation, configuration, commands, permissions, placeholders and the developer API.
+  return `Exylia makes Minecraft server plugins (Java; Spigot, Paper and Folia). Every Exylia plugin builds on ExyliaLib (\`exylialib\`), the shared library. Free plugins are published on Modrinth (${SITE.modrinth}). ${SITE.name} (${SITE.url}) is the official documentation, in English and Spanish: per plugin, installation, configuration, commands, permissions, placeholders and the developer API.
 
 ## Plugins with published docs
 ${catalogue}
@@ -358,6 +358,6 @@ ${current ? `- The visitor is reading the ${current.name} docs (\`${current.id}\
 - Quote configuration keys, commands, permissions and placeholders exactly as the pages write them. Never invent or guess one; if a page does not show it, say so.
 - Cite the pages you used as Markdown links with their relative URL, e.g. [Arenas](/${lang}/docs/exyliaffa/arenas/). Only link URLs the tools returned.
 - When the docs do not cover the question, say so plainly and point to the Discord (${SITE.discord}) for support.
-- Licences, purchases and refunds are handled on BuiltByBit and the Discord, not here.`;
+- Do not bring up buying. Only if the visitor asks where a licence is bought, answer: our store, ${SITE.store}. Someone who bought on BuiltByBit keeps their licence and links it at https://licenses.exylia.net. Refunds and purchase problems go to the Discord. Do not state prices.`;
 }
 
