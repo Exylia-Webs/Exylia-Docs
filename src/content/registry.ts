@@ -1312,7 +1312,7 @@ const DISPLAYS_NAV: NavGroup[] = [
   },
   {
     label: { en: "NPCs", es: "NPCs" },
-    pages: [page("npcs", "npcs", "npcs")],
+    pages: [page("npcs", "npcs", "npcs"), page("npc-models", "npc-models", "modelos-de-npc")],
   },
   {
     label: { en: "Shared", es: "Común" },
@@ -3452,10 +3452,10 @@ export const plugins: Plugin[] = [
     name: "ExyliaDisplays",
     tagline: { en: "Holograms and NPCs, edited three ways", es: "Hologramas y NPCs, editados de tres formas" },
     summary: {
-      en: "Packet holograms and NPCs with one click system: per-line size, motion and colour effects, items, blocks and heads, lines only some players see, pages each player reads alone, leaderboards with periods and per-viewer places, templates, buttons and hover text, holograms that ride a player, NPCs with mirror skins and speech bubbles. Edited from screens, commands or the YAML files, which apply on save. Imports DecentHolograms, HolographicDisplays, FancyHolograms, Citizens and FancyNpcs. Free and open source.",
-      es: "Hologramas y NPCs por paquetes con un mismo sistema de clics: tamaño, movimiento y efectos de color por línea, ítems, bloques y cabezas, líneas que solo ven algunos jugadores, páginas que cada jugador lee por su cuenta, clasificaciones con periodos y puesto de cada jugador, plantillas, botones y texto al pasar el ratón, hologramas que van encima de un jugador, NPCs con skin espejo y bocadillos. Se editan desde menús, comandos o los archivos YAML, que se aplican al guardar. Importa DecentHolograms, HolographicDisplays, FancyHolograms, Citizens y FancyNpcs. Gratis y de código abierto.",
+      en: "Packet holograms and NPCs with one click system: per-line size, motion and colour effects, items, blocks and heads, lines only some players see, pages each player reads alone, leaderboards with periods and per-viewer places, templates, buttons and hover text, holograms that ride a player, NPCs with mirror skins and speech bubbles, or drawn as one of 65 ready 3D models or your own from Blockbench with no resource pack. Edited from screens, commands or the YAML files, which apply on save. Imports DecentHolograms, HolographicDisplays, FancyHolograms, Citizens, FancyNpcs and ZNPCsPlus. Free and open source.",
+      es: "Hologramas y NPCs por paquetes con un mismo sistema de clics: tamaño, movimiento y efectos de color por línea, ítems, bloques y cabezas, líneas que solo ven algunos jugadores, páginas que cada jugador lee por su cuenta, clasificaciones con periodos y puesto de cada jugador, plantillas, botones y texto al pasar el ratón, hologramas que van encima de un jugador, NPCs con skin espejo y bocadillos, o dibujados como uno de 65 modelos 3D listos o el tuyo de Blockbench sin resource pack. Se editan desde menús, comandos o los archivos YAML, que se aplican al guardar. Importa DecentHolograms, HolographicDisplays, FancyHolograms, Citizens, FancyNpcs y ZNPCsPlus. Gratis y de código abierto.",
     },
-    version: "2.28.0",
+    version: "2.33.0",
     status: "stable",
     category: { en: "Utility", es: "Utilidad" },
     minecraft: "1.21+",
