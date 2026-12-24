@@ -2,13 +2,13 @@
 
 import { AnimatePresence, m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
 import { SearchInput } from "@exylia-webs/ui";
-import { IntentLink as Link } from "@exylia-webs/ui";
 import { useRouter } from "@tanstack/react-router";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import type { SearchEntry } from "@/lib/docs";
+import { SearchHits, toRow } from "@/components/SearchHits";
 import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
-import { prepare, rank, type Hit, type Prepared } from "@/lib/search-rank";
+import { byPlugin, prepare, rank, type Hit, type Prepared } from "@/lib/search-rank";
 
 export { prepare, rank, type Hit, type Prepared };
 
@@ -62,7 +62,7 @@ export function SearchDialog({
   const prepared = useMemo(() => prepare(entries ?? []), [entries]);
   // Typing stays responsive on a phone: ranking catches up instead of blocking each key.
   const deferredQuery = useDeferredValue(query);
-  const hits = useMemo(() => rank(prepared, deferredQuery), [prepared, deferredQuery]);
+  const hits = useMemo(() => byPlugin(rank(prepared, deferredQuery)), [prepared, deferredQuery]);
 
   useEffect(() => setCursor(0), [query]);
 
@@ -155,34 +155,9 @@ export function SearchDialog({
                 </p>
               )}
 
-              {hits.map((hit, i) => (
-                <Link
-                  key={`${hit.plugin}/${hit.slug}`}
-                  href={hitHref(lang, hit)}
-                  onClick={onClose}
-                  onMouseEnter={() => setCursor(i)}
-                  className={`relative block rounded-lg px-3 py-2.5 transition-colors ${
-                    i === cursor ? "bg-sunk" : "hover:bg-hover"
-                  }`}
-                >
-                  {i === cursor && (
-                    <m.span
-                      layoutId="search-cursor"
-                      className="absolute left-0 top-1/2 h-5 w-px -translate-y-1/2 bg-accent"
-                      transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-                    />
-                  )}
-                  <div className="flex items-center gap-2">
-                    <span className="font-display text-ui-base font-medium text-ink">{hit.section ? `${hit.title} › ${hit.section.text}` : hit.title}</span>
-                    <span className="text-ui-xs font-bold text-ink-3">
-                      {hit.pluginName} · {hit.group}
-                    </span>
-                  </div>
-                  {hit.description && (
-                    <p className="mt-0.5 line-clamp-1 text-ui-sm text-ink-3">{hit.description}</p>
-                  )}
-                </Link>
-              ))}
+              <ul>
+                <SearchHits rows={hits.map((hit) => toRow(hit, hitHref(lang, hit), deferredQuery))} query={deferredQuery} cursor={cursor} setCursor={setCursor} id="search-hit" onPick={onClose} />
+              </ul>
             </div>
 
             <div className="flex items-center gap-4 border-t border-line px-4 py-2.5 text-ui-xs text-ink-3">

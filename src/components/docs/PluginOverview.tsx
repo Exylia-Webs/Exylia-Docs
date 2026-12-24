@@ -1,190 +1,124 @@
-import { IntentLink as Link } from "@exylia-webs/ui";
-import type { NavSection } from "@/lib/docs";
-import type { Lang } from "@/content/registry";
-import type { PluginCard } from "@/server/docs";
+import { buttonClass, IntentLink as Link } from "@exylia-webs/ui";
+import { PluginArt } from "@/components/PluginArt";
+import { SITE, type Lang } from "@/content/registry";
 import { useDict } from "@/content/useDict";
-import { PluginBanner } from "@/components/PluginBanner";
-import { SITE } from "@/content/registry";
-import { ReadTick, useReadPages } from "./Reading";
+import type { NavSection } from "@/lib/docs";
+import type { PluginCard } from "@/server/docs";
 import { AskPlugin } from "./AskPlugin";
-import { useLayoutEffect } from "react";
-import { LandingHead, LandingBento, LandingTile, landingButtonClass } from "@exylia-webs/ui/site";
-import "./overview.css";
-import { arrived, BANNER_MORPH } from "@/lib/banner-morph";
+import { ReadTick, useReadPages } from "./Reading";
 
 /** The pages people come back to look things up in. */
-const QUICK = ["commands", "permissions", "placeholders", "configuration", "api"];
+const MOST_USED = ["commands", "permissions", "configuration", "placeholders", "api"];
 
-export function PluginOverview({
-  plugin,
-  sections,
-  firstHref,
-  lang,
-}: {
-  plugin: PluginCard;
-  sections: NavSection[];
-  firstHref: string;
-  lang: Lang;
-}) {
+/** A plugin's first page in the manual: what it is, how to install it, what people look up and what changed. */
+export function PluginOverview({ plugin, sections, firstHref, lang }: { plugin: PluginCard; sections: NavSection[]; firstHref: string; lang: Lang }) {
   const d = useDict();
+  const t = d.docs;
   const flat = sections.flatMap((s) => s.pages);
-  const pageCount = flat.length;
   const read = useReadPages(plugin.id);
-  const done = flat.filter((p) => read.includes(p.id)).length;
-  const resume = flat.find((p) => !read.includes(p.id));
-  const quick = flat.filter((p) => QUICK.includes(p.id));
-  const f = useDict().docs.facts;
-  useLayoutEffect(arrived, []);
-  const steps = sections[0]?.pages.slice(0, 3) ?? [];
-
-  const facts = [
-    { label: f.version, value: `v${plugin.version}` },
-    { label: f.minecraft, value: plugin.minecraft },
-    { label: f.category, value: plugin.category },
-  ];
-
+  const resume = read.length ? flat.find((p) => !read.includes(p.id)) : undefined;
+  const install = flat.find((p) => p.id === "installation");
+  const steps = sections[0]?.pages ?? [];
+  const used = MOST_USED.flatMap((id) => flat.find((p) => p.id === id) ?? []);
+  const fresh = flat.filter((p) => p.fresh);
   const href = (page: { plugin: string; slug: string }) => `/${lang}/docs/${page.plugin}/${page.slug}/`;
-  const arrow = (
-    <svg className="dp-arrow" viewBox="0 0 16 16" fill="none" aria-hidden>
-      <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
+  const get = plugin.purchase ?? plugin.download;
+  const heading = "mb-2 text-ui-sm font-semibold text-ink-3";
+  const row = "flex min-h-11 flex-wrap items-baseline gap-x-3 border-b border-line py-2.5 hover:text-accent-ink";
 
   return (
-    <div className="ex-land dp-ov pb-6">
-      <header className="dp-hero">
-        <div className="mb-8" style={{ viewTransitionName: BANNER_MORPH }}>
-          <PluginBanner plugin={plugin} sizes="(min-width: 1280px) 1100px, 100vw" priority rounded="rounded-xl" className="aspect-[2/1] w-full sm:aspect-[3/1]" />
+    <div className="pb-6">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-start">
+        <PluginArt id={plugin.id} size={128} eager className="max-sm:!size-24" />
+        <div className="min-w-0">
+          <h1 className="fx-h1 !text-[clamp(1.75rem,2.6vw,2.25rem)]">{plugin.name}</h1>
+          <p className="mt-2 max-w-2xl text-ui-lg leading-relaxed text-ink-2">{plugin.summary}</p>
+          <p className="mt-3 text-ui-sm text-ink-3">
+            v{plugin.version} · Minecraft {plugin.minecraft} · {plugin.category}
+          </p>
         </div>
-
-        <h1 className="disp dp-title">{plugin.name}</h1>
-        <p className="muted dp-lead">{plugin.summary}</p>
-
-        <div className="dp-actions">
-          <Link href={resume ? href(resume) : firstHref} className={landingButtonClass("accent", "lg", "dp-start")}>
-            <span className="truncate">{resume && done > 0 ? d.docs.continue.replace("{title}", resume.title) : d.docs.start}</span>
-            {arrow}
-          </Link>
-          {(plugin.purchase ?? plugin.download) && (
-            <a href={plugin.purchase ?? plugin.download} target="_blank" rel="noopener noreferrer" className={landingButtonClass("paper", "lg")}>
-              {(plugin.purchase ? d.docs.buy : d.docs.download)}
-              <span aria-hidden>↗</span>
-            </a>
-          )}
-          <a href={SITE.discord} target="_blank" rel="noopener noreferrer" className={landingButtonClass("ghost", "lg")}>
-            {d.docs.support}
-            <span aria-hidden>↗</span>
-          </a>
-        </div>
-
-        <div className="dp-progress muted">
-          <span className="dp-bar">
-            <span style={{ width: `${(done / pageCount) * 100}%` }} />
-          </span>
-          {done === pageCount
-            ? d.docs.allRead
-            : (done > 0 ? d.docs.progress : d.docs.progressNone).replace("{n}", String(done)).replace("{total}", String(pageCount))}
-        </div>
-
-        <AskPlugin name={plugin.name} lang={lang} />
-
-        <dl className="dp-facts">
-          {facts.map((fact) => (
-            <div key={fact.label}>
-              <dt className="k muted">{fact.label}</dt>
-              <dd className="disp">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
       </header>
 
-      {steps.length === 3 && (
-        <section className="dp-sec">
-          <LandingHead title={d.docs.stepsTitle.replace(/\*/g, "")} lead={d.docs.stepsLead} />
-          <LandingBento>
-            {steps.map((page, i) => (
-              <LandingTile key={page.slug} index={i} span={4} spanMid={4} hue={i === 2 ? "ink" : "paper"} kicker={String(i + 1).padStart(2, "0")} title={page.title}>
-                {page.description && <p className="muted">{page.description}</p>}
-                <Link href={href(page)} className="dp-cover" aria-label={page.title} />
-              </LandingTile>
-            ))}
-          </LandingBento>
-        </section>
-      )}
+      <section aria-labelledby="ov-install" className="mt-8 rounded-2xl border border-line bg-paper p-5">
+        <h2 id="ov-install" className="fx-h3">{d.front.install}</h2>
+        {install?.description && <p className="mt-1 max-w-2xl text-ui-sm text-ink-2">{install.description}</p>}
+        <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-ui-sm">
+          {steps.map((page) => (
+            <li key={page.slug}>
+              <Link href={href(page)} className="inline-flex min-h-9 items-center gap-1.5 font-medium text-ink underline decoration-line-2 underline-offset-4 hover:decoration-accent">
+                {page.title}
+                {read.includes(page.id) && <ReadTick />}
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link href={resume ? href(resume) : install ? href(install) : firstHref} className={`${buttonClass("primary", "md")} max-w-full`}>
+            <span className="truncate">{resume ? t.continue.replace("{title}", resume.title) : t.start}</span>
+          </Link>
+          {get && (
+            <a href={get} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "md")}>
+              {plugin.purchase ? t.buy : t.download}
+            </a>
+          )}
+          <a href={SITE.discord} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost", "md")}>{t.support}</a>
+        </div>
+      </section>
 
-      {flat.some((p) => p.fresh) && (
-        <section className="dp-sec">
-          <div className="tile h-sunk dp-fresh">
-            <p className="k">{d.docs.news.replace("{v}", plugin.version)}</p>
+      <AskPlugin name={plugin.name} lang={lang} />
+
+      <div className="mt-10 grid gap-10 md:grid-cols-2">
+        {used.length > 0 && (
+          <section>
+            <h2 className={heading}>{t.mostUsed}</h2>
             <ul>
-              {flat
-                .filter((p) => p.fresh)
-                .map((page) => (
+              {used.map((page) => (
+                <li key={page.slug}>
+                  <Link href={href(page)} className={row}>
+                    <b className="font-semibold">{page.title}</b>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {fresh.length > 0 && (
+          <section>
+            <h2 className={heading}>{t.news.replace("{v}", plugin.version)}</h2>
+            <ul>
+              {fresh.map((page) => (
+                <li key={page.slug}>
+                  <Link href={href(page)} className={row}>
+                    <b className="font-semibold">{page.title}</b>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+
+      <section className="mt-10">
+        <h2 className={heading}>{t.allPages}</h2>
+        <div className="columns-1 gap-10 sm:columns-2 xl:columns-3">
+          {sections.map((section) => (
+            <div key={section.label} className="mb-6 break-inside-avoid">
+              <h3 className="border-b border-line pb-1.5 text-ui-sm font-semibold text-ink">{section.label}</h3>
+              <ul className="pt-1">
+                {section.pages.map((page) => (
                   <li key={page.slug}>
-                    <Link href={href(page)} className="dp-fresh-row">
-                      <b>{page.title}</b>
-                      <span>{page.description}</span>
+                    <Link href={href(page)} className="flex min-h-8 items-center gap-2 text-ui-sm text-ink-2 hover:text-ink pointer-coarse:min-h-11">
+                      {page.title}
+                      {page.badge && <span className="text-ink-3">· {page.badge}</span>}
+                      {read.includes(page.id) && <ReadTick />}
                     </Link>
                   </li>
                 ))}
-            </ul>
-          </div>
-        </section>
-      )}
-
-      {quick.length > 0 && (
-        <section className="dp-sec">
-          <p className="k muted">{d.docs.quick}</p>
-          <div className="dp-chips">
-            {quick.map((page) => (
-              <Link key={page.slug} href={href(page)} className={landingButtonClass("paper", "sm")}>
-                {page.title}
-                {arrow}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <div className="dp-chapters">
-        {sections.map((section, si) => {
-          const finished = section.pages.every((p) => read.includes(p.id));
-          return (
-            <section key={section.label} className="tile h-paper dp-chap">
-              <div>
-                <p className="k l-kick">
-                  {d.docs.chapter} {String(si + 1).padStart(2, "0")}
-                </p>
-                <h2 className="disp dp-chap-title">
-                  {section.label}
-                  {finished && read.length > 0 && <ReadTick className="h-4 w-4" />}
-                </h2>
-              </div>
-
-              <ol className="l-list">
-                {section.pages.map((page) => {
-                  const isRead = read.includes(page.id);
-                  return (
-                    <li key={page.slug}>
-                      <Link href={href(page)} className="l-li dp-row" data-read={isRead ? "" : undefined}>
-                        <span className="dp-n num">{isRead ? <ReadTick className="h-3 w-3" /> : flat.indexOf(page) + 1}</span>
-                        <span className="dp-row-main">
-                          <b>
-                            {page.title}
-                            {page.badge && <span className="tag">{page.badge}</span>}
-                          </b>
-                          {page.description && <span className="muted">{page.description}</span>}
-                        </span>
-                        {arrow}
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          );
-        })}
-      </div>
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

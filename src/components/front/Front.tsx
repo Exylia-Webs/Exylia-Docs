@@ -1,11 +1,11 @@
 // The front page of the manual: search, the pages of this browser, every plugin with its direct links,
 // what changed and where to ask.
 import { buttonClass, IntentLink as Link, SearchInput } from "@exylia-webs/ui";
-import { FrontShell } from "@exylia-webs/ui/front";
+import { FrontHalo, FrontShell } from "@exylia-webs/ui/front";
 import { useMemo, useState } from "react";
 import { Footer } from "@/components/Footer";
 import { Nav } from "@/components/Nav";
-import { PluginBanner } from "@/components/PluginBanner";
+import { PluginArt } from "@/components/PluginArt";
 import { SITE, type Lang } from "@/content/registry";
 import { useDict } from "@/content/useDict";
 import { useRecent } from "@/lib/recent";
@@ -21,7 +21,7 @@ function Row({ p, lang }: { p: LandingPlugin; lang: Lang }) {
   const t = useDict().front;
   const body = (
     <>
-      <PluginBanner plugin={p} rounded="rounded-lg" sizes="88px" className="d-art" />
+      <PluginArt id={p.id} size={56} />
       <span className="d-text">
         <b>{p.name}</b>
         <span>{p.tagline}</span>
@@ -109,13 +109,13 @@ export function Front({ lang, data }: { lang: Lang; data: Landing }) {
   const pages = recent.length ? recent.slice(0, 5) : data.shared.map((p) => ({ ...p, plugin: "" }));
 
   return (
-    <FrontShell header={<Nav lang={lang} front />} footer={<Footer lang={lang} note={d.nav.aiNotice} />}>
+    <FrontShell halo={<FrontHalo shape="corner" strength={0.6} />} header={<Nav lang={lang} front />} footer={<Footer lang={lang} note={d.nav.aiNotice} />}>
       <div className="fx-wrap d-top">
         <div className="d-lead">
           <h1>{t.title}</h1>
           <p>{t.lead}</p>
           <HeroSearch lang={lang} plugins={data.plugins} total={data.totalPages} />
-          <div className="d-recent">
+          <div className="d-recent" data-shared={recent.length ? undefined : ""}>
             <h2>{recent.length ? t.recent : t.shared}</h2>
             <ul>
               {pages.map((p) => (
@@ -150,6 +150,18 @@ export function Front({ lang, data }: { lang: Lang; data: Landing }) {
       </div>
 
       <Index lang={lang} data={data} />
+
+      {/* Phones keep the first screen for search and plugins: the shared guides wait under the list. */}
+      <div className="fx-wrap d-shared">
+        <h2>{t.shared}</h2>
+        <ul>
+          {data.shared.map((p) => (
+            <li key={p.href}>
+              <Link href={p.href}>{p.title}</Link>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <section id="help" className="fx-wrap d-help" aria-labelledby="d-help">
         <div>

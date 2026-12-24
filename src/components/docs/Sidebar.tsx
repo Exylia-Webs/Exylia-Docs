@@ -8,7 +8,7 @@ import type { NavSection } from "@/lib/docs";
 import type { Lang } from "@/content/registry";
 import { getPluginList, type PluginCard, type SwitcherGroup } from "@/server/docs";
 import { useDict } from "@/content/useDict";
-import { PluginBanner } from "@/components/PluginBanner";
+import { PluginArt } from "@/components/PluginArt";
 import { ReadTick, useReadPages } from "./Reading";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -53,7 +53,7 @@ function PluginSwitcher({ current, lang }: { current: PluginCard; lang: Lang }) 
         }}
         className="group flex w-full items-center gap-3 rounded-lg border border-line bg-hover p-2 text-left transition-colors hover:border-line-2 hover:bg-hover"
       >
-        <PluginBanner plugin={current} rounded="rounded-md" className="h-9 w-[72px] shrink-0" sizes="144px" />
+        <PluginArt id={current.id} size={32} eager />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-display text-ui-sm font-medium text-ink">
             {current.name}
@@ -90,12 +90,7 @@ function PluginSwitcher({ current, lang }: { current: PluginCard; lang: Lang }) 
                   const active = p.id === current.id;
                   const content = (
                     <>
-                      <PluginBanner
-                        plugin={p}
-                        rounded="rounded"
-                        sizes="144px"
-                        className={`h-8 w-[64px] shrink-0 transition-opacity ${ready ? "" : "opacity-40"}`}
-                      />
+                      <PluginArt id={p.id} size={28} className={ready ? "" : "opacity-40"} />
                       <span className="min-w-0 flex-1">
                         <span
                           className={`block truncate text-ui-sm ${

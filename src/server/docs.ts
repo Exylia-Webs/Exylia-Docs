@@ -24,7 +24,6 @@ export type PluginCard = {
   id: string;
   name: string;
   version: string;
-  banner: string;
   summary: string;
   minecraft: string;
   category: string;
@@ -35,7 +34,6 @@ const card = (p: Plugin, lang: Lang): PluginCard => ({
   id: p.id,
   name: p.name,
   version: p.version,
-  banner: p.banner,
   summary: p.summary[lang],
   minecraft: p.minecraft,
   category: p.category[lang],
@@ -53,7 +51,7 @@ export const getPluginNav = createServerFn({ method: "GET" })
     return { plugin: card(entry, data.lang), sections: getNav(entry.id, data.lang) };
   });
 
-export type SwitcherGroup = { key: string; label: string; plugins: (Pick<PluginCard, "id" | "name" | "version" | "banner"> & { ready: boolean })[] };
+export type SwitcherGroup = { key: string; label: string; plugins: (Pick<PluginCard, "id" | "name" | "version"> & { ready: boolean })[] };
 
 /** The plugin switcher's catalogue, by category. Fetched when the switcher is about to open, not with every page. */
 export const getPluginList = createServerFn({ method: "GET" })
@@ -63,7 +61,7 @@ export const getPluginList = createServerFn({ method: "GET" })
     groupByCategory().map((g) => ({
       key: g.key,
       label: g.label[data.lang],
-      plugins: g.plugins.map((p) => ({ id: p.id, name: p.name, version: p.version, banner: p.banner, ready: p.nav.length > 0 })),
+      plugins: g.plugins.map((p) => ({ id: p.id, name: p.name, version: p.version, ready: p.nav.length > 0 })),
     })),
   );
 
@@ -71,7 +69,6 @@ export const getPluginList = createServerFn({ method: "GET" })
 export type LandingPlugin = {
   id: string;
   name: string;
-  banner: string;
   tagline: string;
   category: string;
   href?: string;
@@ -106,7 +103,6 @@ export const getLanding = createServerFn({ method: "GET" })
       return {
         id: p.id,
         name: p.name,
-        banner: p.banner,
         tagline: p.tagline[lang],
         category: p.category.en,
         href: p.nav.length ? undefined : (p.purchase ?? p.download ?? SITE.store),

@@ -176,7 +176,7 @@ export type SearchEntry = {
   description: string;
   /** Section headings, so a search can land mid-page. */
   sections: { text: string; id: string }[];
-  /** Lowercased haystack, built once at build time. */
+  /** Description, body and questions as plain text: matched in lower case, quoted in results. */
   haystack: string;
 };
 
@@ -197,7 +197,9 @@ export function buildSearchIndex(lang: Lang): SearchEntry[] {
         }
         const text = doc.body
           .replace(/```[\s\S]*?```/g, " ")
-          .replace(/[#*`|>_-]/g, " ")
+          .replace(/<\/?[A-Z][^>]*?(?:title="([^"]*)")?[^>]*>/g, " $1 ")
+          .replace(/\]\([^)]*\)/g, "")
+          .replace(/[#*`|\[]|^\s*[>-] /gm, " ")
           .replace(/\s+/g, " ")
           .slice(0, 1500);
         return {
@@ -211,7 +213,7 @@ export function buildSearchIndex(lang: Lang): SearchEntry[] {
           sections: doc.headings
             .filter((h) => h.level === 2)
             .map((h) => ({ text: h.text, id: h.id })),
-          haystack: `${doc.title} ${doc.description} ${doc.questions.join(" ")} ${text}`.toLowerCase(),
+          haystack: `${doc.description} ${text} ${doc.title} ${doc.questions.join(" ")}`,
         };
       }),
     ),
