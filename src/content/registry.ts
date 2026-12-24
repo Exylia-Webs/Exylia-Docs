@@ -3310,7 +3310,7 @@ export const plugins: Plugin[] = [
     status: "soon",
     category: { en: "Gamemode", es: "Modo de juego" },
     minecraft: "1.21.1+ · Folia 1.21.4+",
-    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/gens/ExyliaGensCoreBanner.webp",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/gens-core/ExyliaGensCoreBanner.webp",
     tags: [
       { en: "Gens", es: "Gens" },
       { en: "Plots", es: "Parcelas" },
@@ -3331,7 +3331,7 @@ export const plugins: Plugin[] = [
     status: "soon",
     category: { en: "Gamemode", es: "Modo de juego" },
     minecraft: "1.21.1+ · Folia 1.21.4+",
-    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/uhccore/ExyliaUhcCoreBanner.webp",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/uhc-core/ExyliaUhcCoreBanner.webp",
     tags: [
       { en: "UHC", es: "UHC" },
       { en: "Automatic", es: "Automático" },
@@ -3352,7 +3352,7 @@ export const plugins: Plugin[] = [
     status: "soon",
     category: { en: "Gamemode", es: "Modo de juego" },
     minecraft: "1.21.1+ · Folia 1.21.4+",
-    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/manhunt/ExyliaManhuntCoreBanner.webp",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/manhunt-core/ExyliaManhuntCoreBanner.webp",
     tags: [
       { en: "Manhunt", es: "Manhunt" },
       { en: "Automatic", es: "Automático" },
@@ -3481,7 +3481,7 @@ export const plugins: Plugin[] = [
     status: "stable",
     category: { en: "Library", es: "Librería" },
     minecraft: "Velocity 3.4+ · BungeeCord",
-    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/proxyutils/ExyliaProxyUtilsBanner.webp",
+    banner: "https://s3.exylia.net/exylia-plugins/public/static/images/plugins/proxy-utils/ExyliaProxyUtilsBanner.webp",
     download: "https://github.com/Exylia-Plugins/ExyliaProxyUtils/releases",
     tags: [
       { en: "Proxy", es: "Proxy" },
