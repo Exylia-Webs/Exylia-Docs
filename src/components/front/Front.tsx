@@ -109,7 +109,7 @@ export function Front({ lang, data }: { lang: Lang; data: Landing }) {
   const pages = recent.length ? recent.slice(0, 5) : data.shared.map((p) => ({ ...p, plugin: "" }));
 
   return (
-    <FrontShell halo={<FrontHalo shape="corner" strength={0.6} />} header={<Nav lang={lang} front />} footer={<Footer lang={lang} note={d.nav.aiNotice} />}>
+    <FrontShell halo={<FrontHalo shape="corner" strength={0.6} />} header={<Nav lang={lang} front />} footer={<Footer lang={lang} note={d.nav.aiNotice} store />}>
       <div className="fx-wrap d-top">
         <div className="d-lead">
           <h1>{t.title}</h1>

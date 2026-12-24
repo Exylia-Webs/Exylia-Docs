@@ -27,7 +27,6 @@ export function PluginOverview({ plugin, sections, firstHref, lang }: { plugin: 
   const shown = new Set([start, ...steps, ...reference]);
   const rest = sections.map((s) => ({ ...s, pages: s.pages.filter((p) => !shown.has(p)) })).filter((s) => s.pages.length);
   const updated = flat.some((p) => p.fresh);
-  const get = plugin.purchase ?? plugin.download;
   const mark = (page: (typeof flat)[number]) => (
     <>
       {page.badge && <span className="font-normal text-ink-3">· {page.badge}</span>}
@@ -57,11 +56,6 @@ export function PluginOverview({ plugin, sections, firstHref, lang }: { plugin: 
           <Link href={start ? href(start) : firstHref} className={`${buttonClass("primary", "md")} max-w-full`}>
             <span className="truncate">{resume ? t.continue.replace("{title}", resume.title) : (install?.title ?? t.start)}</span>
           </Link>
-          {get && (
-            <a href={get} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "md")}>
-              {plugin.purchase ? t.buy : t.download}
-            </a>
-          )}
           <a href={SITE.discord} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost", "md")}>{t.support}</a>
         </div>
         <ul className="mt-3 flex flex-wrap gap-x-6">

@@ -27,8 +27,6 @@ export type PluginCard = {
   summary: string;
   minecraft: string;
   category: string;
-  purchase?: string;
-  download?: string;
 };
 const card = (p: Plugin, lang: Lang): PluginCard => ({
   id: p.id,
@@ -37,8 +35,6 @@ const card = (p: Plugin, lang: Lang): PluginCard => ({
   summary: p.summary[lang],
   minecraft: p.minecraft,
   category: p.category[lang],
-  purchase: p.purchase,
-  download: p.download,
 });
 
 /** A plugin's card and sidebar, with titles from each page's frontmatter. Null when it has no docs. */
@@ -105,7 +101,7 @@ export const getLanding = createServerFn({ method: "GET" })
         name: p.name,
         tagline: p.tagline[lang],
         category: p.category.en,
-        href: p.nav.length ? undefined : (p.purchase ?? p.download ?? SITE.store),
+        href: p.nav.length ? undefined : SITE.store,
         install: slug("installation"),
         commands: slug("commands"),
         config: slug("configuration"),
