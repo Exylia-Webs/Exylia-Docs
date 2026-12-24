@@ -1,5 +1,5 @@
 import { IntentLink as Link } from "@exylia-webs/ui";
-import { lazy, Suspense, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode, type ComponentProps } from "react";
 import { CodeBlock } from "./CodeBlock";
 import { InlineCode } from "./InlineCode";
 import { LiveTable } from "./LiveTable";
@@ -16,32 +16,36 @@ const AiPrompt = lazy(() => import("./AiPrompt").then((m) => ({ default: m.AiPro
 const CALLOUT = {
   note: {
     accent: "color-mix(in oklab, var(--accent) 55%, transparent)",
+    ink: "var(--accent-ink)",
     tint: "color-mix(in oklab, var(--accent) 5%, transparent)",
-    label: "Nota",
+    label: { en: "Note", es: "Nota" },
     icon: (
       <path d="M8 5.2v.1M8 7.4v3.4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     ),
   },
   tip: {
     accent: "rgba(120,220,170,0.5)",
+    ink: "var(--good-ink)",
     tint: "rgba(120,220,170,0.04)",
-    label: "Consejo",
+    label: { en: "Tip", es: "Consejo" },
     icon: (
       <path d="M6.4 12h3.2M6.6 9.6a3.2 3.2 0 112.8 0v1.1H6.6V9.6z" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
     ),
   },
   warning: {
     accent: "rgba(255,190,90,0.5)",
+    ink: "var(--warn-ink)",
     tint: "rgba(255,190,90,0.04)",
-    label: "Atención",
+    label: { en: "Warning", es: "Atención" },
     icon: (
       <path d="M8 4.6v4M8 11.1v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     ),
   },
   danger: {
     accent: "rgba(255,110,110,0.5)",
+    ink: "var(--bad-ink)",
     tint: "rgba(255,110,110,0.04)",
-    label: "Importante",
+    label: { en: "Important", es: "Importante" },
     icon: (
       <path d="M8 4.6v4M8 11.1v.1" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     ),
@@ -49,10 +53,12 @@ const CALLOUT = {
 } as const;
 
 export function Callout({
+  lang = "en",
   type = "note",
   title,
   children,
 }: {
+  lang?: Lang;
   type?: keyof typeof CALLOUT;
   title?: string;
   children: ReactNode;
@@ -65,7 +71,7 @@ export function Callout({
     >
       <svg
         className="mt-0.5 h-4 w-4 shrink-0"
-        style={{ color: style.accent }}
+        style={{ color: style.ink }}
         viewBox="0 0 16 16"
         fill="none"
       >
@@ -74,10 +80,10 @@ export function Callout({
       </svg>
       <div className="min-w-0 text-ui-base leading-relaxed text-ink-2">
         <span
-          className="mb-1 block text-ui-sm"
-          style={{ color: style.accent }}
+          className="mb-1 block text-ui-sm font-semibold"
+          style={{ color: style.ink }}
         >
-          {title ?? style.label}
+          {title ?? style.label[lang]}
         </span>
         <div className="prose-docs [&>*:first-child]:mt-0">{children}</div>
       </div>
@@ -251,7 +257,7 @@ export function createMdxComponents(lang: Lang) {
       </PreviewLink>
     ),
     Since,
-    Callout,
+    Callout: (props: Omit<ComponentProps<typeof Callout>, "lang">) => <Callout {...props} lang={lang} />,
     Cards,
     Card,
     Steps,

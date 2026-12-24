@@ -213,7 +213,7 @@ export function Sidebar({
   lang: Lang;
 }) {
   return (
-    <aside ref={ownWheel} className="sticky top-[88px] hidden max-h-[calc(100vh-7rem)] w-[248px] shrink-0 overflow-y-auto scroll-thin pb-16 pr-4 lg:block">
+    <aside ref={ownWheel} className="sticky top-[88px] hidden max-h-[calc(100vh-7rem)] w-[248px] shrink-0 overflow-y-auto scroll-thin pb-16 pr-4 lg:block [mask-image:linear-gradient(to_bottom,#000_calc(100%-56px),transparent)]">
       <PluginSwitcher current={plugin} lang={lang} />
       <div className="mt-8">
         <NavTree sections={sections} lang={lang} />
