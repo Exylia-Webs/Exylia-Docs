@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+import { plugins } from "../content/registry";
 
 const root = new URL("../../", import.meta.url);
 const files = (dir: string) => readdirSync(new URL(dir, root), { recursive: true, encoding: "utf8" }).filter((f) => /\.(mdx|tsx)$/.test(f)).map((f) => `${dir}${f}`);
@@ -14,4 +15,11 @@ test("no plugin page links to BuiltByBit or our store", () => {
   assert.deepEqual(sources.filter((f) => BUY.test(readFileSync(new URL(f, root), "utf8"))), []);
   // The footer links the store only when asked to, and plugin pages do not ask.
   assert.doesNotMatch(readFileSync(new URL("src/routes/$lang/docs/$plugin.tsx", root), "utf8"), /<Footer[^>]*\bstore\b/);
+});
+
+// A download is not a purchase: free plugins keep theirs.
+test("a free plugin downloads from Modrinth or GitHub, never from a shop", () => {
+  const downloads = plugins.flatMap((p) => p.download ?? []);
+  assert.equal(downloads.length, 8);
+  for (const url of downloads) assert.match(url, /^https:\/\/(modrinth\.com|github\.com)\//);
 });

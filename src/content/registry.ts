@@ -52,6 +52,8 @@ export type Plugin = {
    * breaking the layout.
    */
   banner: string;
+  /** Where a free plugin is downloaded (Modrinth or GitHub). Never a shop: see `store-links.test.ts`. */
+  download?: string;
   /** Sidebar structure. Empty for plugins whose docs are not written yet. */
   nav: NavGroup[];
   /** Runs without ExyliaLib: its sidebar does not get the shared "Customise" group. */
@@ -224,6 +226,7 @@ export const SHARED_GROUP: NavGroup = {
     page("edit-menus", "edit-menus", "editar-menus"),
     page("economy-setup", "economy-setup", "configurar-economia"),
     page("database-setup", "database-setup", "configurar-base-de-datos"),
+    page("licence", "licence-and-download", "licencia-y-descarga"),
   ],
 };
 export const SHARED_PLUGIN = "exylialib";
@@ -3436,6 +3439,7 @@ export const plugins: Plugin[] = [
       { en: "Imports", es: "Importaciones" },
       { en: "Folia", es: "Folia" },
     ],
+    download: "https://modrinth.com/plugin/exyliadisplays",
     nav: DISPLAYS_NAV,
   },
   {
@@ -3458,6 +3462,7 @@ export const plugins: Plugin[] = [
       { en: "Network", es: "Red" },
       { en: "Redis", es: "Redis" },
     ],
+    download: "https://github.com/Exylia-Plugins/ExyliaProxyUtils/releases",
     nav: PROXYUTILS_NAV,
     standalone: true,
   },
@@ -3480,6 +3485,7 @@ export const plugins: Plugin[] = [
       { en: "Network", es: "Red" },
       { en: "Folia", es: "Folia" },
     ],
+    download: "https://modrinth.com/plugin/exyliaeconomy",
     nav: ECONOMY_NAV,
   },
   {
@@ -3500,6 +3506,7 @@ export const plugins: Plugin[] = [
       { en: "Network", es: "Red" },
       { en: "Folia", es: "Folia" },
     ],
+    download: "https://modrinth.com/plugin/exyliagraves",
     nav: GRAVES_NAV,
   },
   {
@@ -3521,6 +3528,7 @@ export const plugins: Plugin[] = [
       { en: "Network", es: "Red" },
       { en: "Folia", es: "Folia" },
     ],
+    download: "https://modrinth.com/plugin/exyliaplayervaults",
     nav: PLAYERVAULTS_NAV,
   },
   {
@@ -3541,6 +3549,7 @@ export const plugins: Plugin[] = [
       { en: "Replays", es: "Repeticiones" },
       { en: "Folia", es: "Folia" },
     ],
+    download: "https://github.com/Exylia-Plugins/ExyliaKillCam/releases",
     nav: KILLCAM_NAV,
   },
   {
@@ -3562,6 +3571,7 @@ export const plugins: Plugin[] = [
       { en: "Server selector", es: "Selector de servidores" },
       { en: "Folia", es: "Folia" },
     ],
+    download: "https://github.com/Exylia-Plugins/ExyliaLobby/releases",
     nav: LOBBY_NAV,
   },
   {
@@ -3583,6 +3593,7 @@ export const plugins: Plugin[] = [
       { en: "Proxy", es: "Proxy" },
       { en: "Folia", es: "Folia" },
     ],
+    download: "https://github.com/Exylia-Plugins/ExyliaLink/releases",
     nav: LINK_NAV,
     standalone: true,
   },

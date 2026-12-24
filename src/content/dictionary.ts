@@ -53,7 +53,7 @@ export const dict = {
     documentation: { en: "Documentation", es: "Documentación" },
     index: { en: "Index", es: "Índice" },
     start: { en: "Get started", es: "Empezar" },
-    download: { en: "Free on GitHub", es: "Gratis en GitHub" },
+    download: { en: "Free on {host}", es: "Gratis en {host}" },
     support: { en: "Support on Discord", es: "Soporte en Discord" },
     soon: { en: "soon", es: "pronto" },
     missing: { en: "Something missing on this page?", es: "¿Falta algo en esta página?" },

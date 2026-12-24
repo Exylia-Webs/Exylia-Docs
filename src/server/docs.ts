@@ -27,6 +27,8 @@ export type PluginCard = {
   summary: string;
   minecraft: string;
   category: string;
+  /** A free plugin's Modrinth or GitHub page. */
+  download?: string;
 };
 const card = (p: Plugin, lang: Lang): PluginCard => ({
   id: p.id,
@@ -35,6 +37,7 @@ const card = (p: Plugin, lang: Lang): PluginCard => ({
   summary: p.summary[lang],
   minecraft: p.minecraft,
   category: p.category[lang],
+  download: p.download,
 });
 
 /** A plugin's card and sidebar, with titles from each page's frontmatter. Null when it has no docs. */
@@ -112,7 +115,7 @@ export const getLanding = createServerFn({ method: "GET" })
       groups: groupByCategory().map((g) => ({ key: g.key, label: g.label[lang] })),
       totalPages: plugins.reduce((n, p) => n + pageCount(p), 0),
       updates: latestUpdates(6),
-      shared: SHARED_GROUP.pages.flatMap((ref) => {
+      shared: SHARED_GROUP.pages.filter((ref) => ref.id !== "licence").flatMap((ref) => {
         const doc = readDoc(SHARED_PLUGIN, lang, ref.slugs[lang]);
         return doc ? [{ href: `/${lang}/docs/${SHARED_PLUGIN}/${ref.slugs[lang]}/`, title: doc.title }] : [];
       }),

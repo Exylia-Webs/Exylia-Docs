@@ -56,6 +56,11 @@ export function PluginOverview({ plugin, sections, firstHref, lang }: { plugin: 
           <Link href={start ? href(start) : firstHref} className={`${buttonClass("primary", "md")} max-w-full`}>
             <span className="truncate">{resume ? t.continue.replace("{title}", resume.title) : (install?.title ?? t.start)}</span>
           </Link>
+          {plugin.download && (
+            <a href={plugin.download} target="_blank" rel="noopener noreferrer" className={buttonClass("secondary", "md")}>
+              {t.download.replace("{host}", plugin.download.includes("modrinth.com") ? "Modrinth" : "GitHub")}
+            </a>
+          )}
           <a href={SITE.discord} target="_blank" rel="noopener noreferrer" className={buttonClass("ghost", "md")}>{t.support}</a>
         </div>
         <ul className="mt-3 flex flex-wrap gap-x-6">
