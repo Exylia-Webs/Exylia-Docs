@@ -1,8 +1,7 @@
 "use client";
 
-import { IntentLink as Link } from "@exylia-webs/ui";
+import { CopyButton, IntentLink as Link } from "@exylia-webs/ui";
 import { m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
-import { useState } from "react";
 import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
@@ -48,16 +47,9 @@ export function DocHeader({
         <span className="text-ink-3">/</span>
         <span className="text-accent-ink">{group}</span>
         {badge && (
-          <span className="rounded-sm border border-accent/25 px-2 py-0.5 text-ui-xs text-accent-ink">
-            {badge}
-          </span>
+          <span className="text-ink-2">· {badge}</span>
         )}
-        {updated && (
-          <span className="inline-flex items-center gap-1.5 rounded-md bg-accent/10 px-2.5 py-0.5 text-ui-sm text-accent-ink">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            {t.updatedIn.replace("{v}", updated)}
-          </span>
-        )}
+        {updated && <span className="text-ink-2">· {t.updatedIn.replace("{v}", updated)}</span>}
       </m.div>
 
       <m.h1
@@ -96,7 +88,9 @@ export function DocHeader({
           {t.pageOf.replace("{i}", String(index)).replace("{n}", String(total))}
         </span>
         <span>{t.readTime.replace("{n}", String(minutes))}</span>
-        <CopyPage markdown={markdown} lang={lang} />
+        <span className="ml-auto" title={t.copyPageHint}>
+          <CopyButton value={markdown} label={t.copyPage} size="xs" />
+        </span>
       </m.div>
 
       <m.span
@@ -106,42 +100,6 @@ export function DocHeader({
         className="mt-7 block h-px w-full origin-left bg-gradient-to-r from-accent/50 via-white/[0.08] to-transparent"
       />
     </header>
-  );
-}
-
-/** The whole page as Markdown, ready to paste into an AI. */
-function CopyPage({ markdown }: { markdown: string; lang: Lang }) {
-  const [copied, setCopied] = useState(false);
-  const t = useDict().docs;
-  return (
-    <button
-      type="button"
-      title={t.copyPageHint}
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(markdown);
-        } catch {
-          return;
-        }
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1600);
-      }}
-      className={`ml-auto inline-flex h-7 items-center gap-1.5 rounded-md border px-3 transition-colors ${
-        copied ? "border-[#8fffc1]/30 text-[#8fffc1]" : "border-line text-ink-3 hover:border-line-2 hover:text-ink"
-      }`}
-    >
-      <svg className="h-3 w-3" viewBox="0 0 16 16" fill="none" aria-hidden>
-        {copied ? (
-          <path d="M3.5 8.5l3 3 6-7" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
-        ) : (
-          <>
-            <rect x="5.5" y="5.5" width="7.5" height="7.5" rx="1.6" stroke="currentColor" strokeWidth="1.4" />
-            <path d="M10.5 3.6A1.6 1.6 0 009 2.5H4.6A2.1 2.1 0 002.5 4.6V9c0 .7.45 1.3 1.1 1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-          </>
-        )}
-      </svg>
-      {copied ? t.copied : t.copyPage}
-    </button>
   );
 }
 
