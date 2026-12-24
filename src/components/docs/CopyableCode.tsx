@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useContext, useState, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, type KeyboardEvent, type ReactNode } from "react";
+import { useCopy } from "@exylia-webs/ui";
 import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 
@@ -24,7 +25,8 @@ export function CopyableCode({
 }) {
   const d = useDict();
   const insidePre = useContext(InsidePre);
-  const [copied, setCopied] = useState(false);
+  const [state, copyText] = useCopy();
+  const copied = state === "copied";
 
   if (insidePre)
     return (
@@ -33,15 +35,7 @@ export function CopyableCode({
       </code>
     );
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(value);
-    } catch {
-      return;
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1400);
-  }
+  const copy = () => copyText(value);
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
     if (event.key !== "Enter" && event.key !== " ") return;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useCopy } from "@exylia-webs/ui";
 import { useDict } from "@/content/useDict";
 import type { Lang } from "@/content/registry";
 import { slugify } from "@/lib/slug";
@@ -19,6 +20,7 @@ export function LiveTable({ children, lang }: { children: ReactNode; lang: Lang 
   const [query, setQuery] = useState("");
   const [shown, setShown] = useState(0);
   const t = useDict().docs;
+  const [, copyText] = useCopy();
 
   useEffect(() => {
     const root = ref.current;
@@ -50,11 +52,7 @@ export function LiveTable({ children, lang }: { children: ReactNode; lang: Lang 
     if (target && root.contains(target)) target.scrollIntoView({ block: "center" });
 
     const copy = async (code: HTMLElement) => {
-      try {
-        await navigator.clipboard.writeText(code.textContent ?? "");
-      } catch {
-        return;
-      }
+      if (!(await copyText(code.textContent ?? ""))) return;
       code.setAttribute("data-copied", "");
       code.title = t.copied;
       setTimeout(() => {

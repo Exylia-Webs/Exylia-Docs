@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Button } from "@exylia-webs/ui";
+import { Button, useCopy } from "@exylia-webs/ui";
 import { AnimatePresence, m } from "motion/react"; // domain animation (layoutId indicators, springs) the library helpers do not express; shares ThemeProvider's LazyMotion
 import { promptText, type PromptId } from "@/content/aiPrompts";
 import { useDict } from "@/content/useDict";
@@ -21,7 +21,8 @@ function Sparkle({ className, d }: { className: string; d: string }) {
 export function AiPrompt({ id, lang = "en" }: { id: PromptId; lang?: Lang }) {
   const d = useDict();
   const [idea, setIdea] = useState("");
-  const [copied, setCopied] = useState(false);
+  const [state, copyText] = useCopy();
+  const copied = state === "copied";
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
 
@@ -35,13 +36,7 @@ export function AiPrompt({ id, lang = "en" }: { id: PromptId; lang?: Lang }) {
       box.current?.focus();
       return;
     }
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      return;
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2400);
+    await copyText(text);
   }
 
   return (
