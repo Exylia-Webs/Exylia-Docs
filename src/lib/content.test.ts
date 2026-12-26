@@ -78,3 +78,9 @@ test("docs pages follow WRITING.md", async () => {
   const target = only ? isNew.filter((b) => only.includes(b.split("/")[0])) : isNew;
   assert.deepEqual(target, [], "pages that break WRITING.md (see the frontmatter and reference rules there)");
 });
+
+test("a link written with the other language's slug reaches the reader's page", async () => {
+  const tree = JSON.stringify(await compileMdx("[x](/docs/exyliaanalytics/linking)", "es", "exyliaanalytics"));
+  assert.doesNotMatch(tree, /exyliaanalytics\/linking\//);
+  assert.match(tree, /\/es\/docs\/exyliaanalytics\//);
+});

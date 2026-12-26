@@ -6,7 +6,7 @@ import remarkMdx from "remark-mdx";
 import remarkParse from "remark-parse";
 import remarkRehype from "remark-rehype";
 import { unified } from "unified";
-import { getPlugin, type Lang } from "@/content/registry";
+import { getPlugin, LANGS, type Lang, translateSlug } from "@/content/registry";
 import { readDoc } from "@/lib/docs";
 import { type DataKind, dataTable } from "@/lib/plugin-data";
 import { MDX_COMPONENTS } from "@/lib/mdx-names";
@@ -58,6 +58,14 @@ const jsx = (type: JsxNode["type"], name: string, attributes: Record<string, str
 
 const h = (tagName: string, children: ElementContent[]): Element => ({ type: "element", tagName, properties: {}, children });
 const text = (value: string) => ({ type: "text" as const, value });
+
+/** Content often names a page by its other language's slug, which would 404: this gives it the reader's. */
+function localized(href: string, lang: Lang): string {
+  return href.replace(/^\/docs\/([^/#?]+)\/([^/#?]+)/, (_, plugin: string, slug: string) => {
+    const own = [lang, ...LANGS].map((from) => translateSlug(plugin, slug, from, lang)).find(Boolean);
+    return `/docs/${plugin}/${own ?? slug}`;
+  });
+}
 
 /**
  * Links inside MDX are written without a language, as `/docs/exyliaffa/arenas`. Prefixing them here
@@ -121,7 +129,7 @@ function resolve(node: AnyNode, lang: Lang, plugin: string, where: string): AnyN
     }
     if (el.name === "Card") {
       const href = el.attributes.find((a) => a.name === "href");
-      if (href && typeof href.value === "string") href.value = withLang(href.value, lang);
+      if (href && typeof href.value === "string") href.value = withLang(localized(href.value, lang), lang);
     }
   }
   // `<Card title="x">text</Card>` on one line parses as inline JSX inside a <p>, and a <div> in a <p>
@@ -140,7 +148,7 @@ function resolve(node: AnyNode, lang: Lang, plugin: string, where: string): AnyN
   }
   if (node.type === "element" && (node as unknown as Element).tagName === "a") {
     const el = node as unknown as Element;
-    const href = String(el.properties.href ?? "");
+    const href = localized(String(el.properties.href ?? ""), lang);
     if (href.startsWith("/")) {
       const preview = previewOf(href, lang);
       if (preview) {
