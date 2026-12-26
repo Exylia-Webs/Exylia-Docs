@@ -15,6 +15,8 @@ test("no plugin page links to BuiltByBit or our store", () => {
   assert.deepEqual(sources.filter((f) => BUY.test(readFileSync(new URL(f, root), "utf8"))), []);
   // The footer links the store only when asked to, and plugin pages do not ask.
   assert.doesNotMatch(readFileSync(new URL("src/routes/$lang/docs/$plugin.tsx", root), "utf8"), /<Footer[^>]*\bstore\b/);
+  // The shared footer lists every product: on plugin pages the store is hidden from its row.
+  assert.match(readFileSync(new URL("src/styles.css", root), "utf8"), /\.d-reading \.fx-foot-family a\[href\^="https:\/\/plugins\.exylia\.net"\] \{ display: none; \}/);
 });
 
 // A download is not a purchase: free plugins keep theirs.
