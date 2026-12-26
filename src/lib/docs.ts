@@ -53,8 +53,9 @@ export function extractHeadings(body: string): Heading[] {
     if (fenced) continue;
     const match = /^(#{2,3})\s+(.+?)\s*$/.exec(line);
     if (!match) continue;
-    const text = match[2].replace(/`/g, "");
-    out.push({ id: slugify(text), text, level: match[1].length as 2 | 3 });
+    // A component (`<Since v="1.0" />`) renders no text: the id keeps the space it leaves, as rehype-slug does.
+    const text = match[2].replace(/`/g, "").replace(/<[A-Z][^>]*\/>/g, "");
+    out.push({ id: slugify(text), text: text.trim(), level: match[1].length as 2 | 3 });
   }
   return out;
 }

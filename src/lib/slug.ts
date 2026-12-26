@@ -6,7 +6,6 @@
 export function slugify(text: string): string {
   return text
     .toLowerCase()
-    .trim()
-    .replace(/[ -⁯⸀-⹿\\'!"#$%&()*+,./:;<=>?@[\]^`{|}~]/g, "")
-    .replace(/\s+/g, "-");
+    .replace(/[^\p{L}\p{M}\p{N}\p{Pc} -]/gu, "")
+    .replace(/ /g, "-");
 }

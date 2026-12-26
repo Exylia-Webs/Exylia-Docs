@@ -61,7 +61,7 @@ export function buildConfigMap(body: string): ConfigMap | null {
     const heading = /^(#{2,3})\s+(.+)$/.exec(line);
     if (heading) {
       const text = heading[2].replace(/`/g, "");
-      anchor = slugify(text);
+      anchor = slugify(heading[2].trimEnd().replace(/`/g, "").replace(/<[A-Z][^>]*\/>/g, ""));
       const named = /([\w-]+\.ya?ml|[\w-]+\/)\s*$/.exec(text);
       if (heading[1] === "##" && named) file = named[1];
       root = "";
@@ -92,7 +92,7 @@ export function buildConfigMap(body: string): ConfigMap | null {
     if (!key) continue;
     const before = body.slice(0, m.index);
     const h = [...before.matchAll(/^#{2,3}\s+(.+)$/gm)].pop();
-    notes.push({ key, anchor: h ? slugify(h[1].replace(/`/g, "")) : "", type: attr("type"), value: attr("defaultValue"), text: clean(m[2]) });
+    notes.push({ key, anchor: h ? slugify(h[1].trimEnd().replace(/`/g, "").replace(/<[A-Z][^>]*\/>/g, "")) : "", type: attr("type"), value: attr("defaultValue"), text: clean(m[2]) });
   }
 
   const out = [...files].map(([name, lines]) => ({ name, lines })).filter((f) => f.lines.some((l) => l.path));
